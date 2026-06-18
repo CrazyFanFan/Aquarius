@@ -81,7 +81,9 @@ private extension DropModifier {
                       return
                   }
 
-            addItem(with: url)
+            Task { @MainActor in
+                addItem(with: url)
+            }
         }
         return true
     }

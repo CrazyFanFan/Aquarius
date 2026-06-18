@@ -268,8 +268,13 @@ private extension TreeData {
             let bookmark = await MainActor.run {
                 AppSettings.shared.repoBookMark[cocoapodsRepoRoot]
             }
-            if let data = bookmark, let url = BookmarkTool.url(for: data) {
-                return url.0
+            if let data = bookmark, let resolved = BookmarkTool.resolve(data) {
+                if let refreshedBookmark = resolved.refreshedBookmark {
+                    await MainActor.run {
+                        AppSettings.shared.repoBookMark[cocoapodsRepoRoot] = refreshedBookmark
+                    }
+                }
+                return resolved.url
             }
 
             if let url = await DiskAccessHelper.requireReadAccess(of: cocoapodsRepoRoot) {

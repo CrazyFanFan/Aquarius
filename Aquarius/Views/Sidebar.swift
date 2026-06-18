@@ -27,6 +27,7 @@ struct Sidebar: View {
     @StateObject var store: TreeDataStore
 
     @State private var isPresented: Bool = false
+    @State private var didRunInitialUpdate = false
 
     var body: some View {
         List(newItems, id: \.self, selection: $session.selection) {
@@ -47,12 +48,17 @@ struct Sidebar: View {
         }
         .frame(minWidth: 250, alignment: .leading)
         .onAppear {
-            // TOOD: CoreData 迁移到 SwiftData 的代码，未来某一天应该删除
-            migrateFromCoreData()
-            if settings.isBookmarkEnable {
-                session.selection = newItems.first
-            } else {
-                delete(items: Array(newItems))
+            guard !didRunInitialUpdate else { return }
+            didRunInitialUpdate = true
+            Task { @MainActor in
+                await Task.yield()
+                // TOOD: CoreData 迁移到 SwiftData 的代码，未来某一天应该删除
+                migrateFromCoreData()
+                if settings.isBookmarkEnable {
+                    session.selection = newItems.first
+                } else {
+                    delete(items: Array(newItems))
+                }
             }
         }
     }
