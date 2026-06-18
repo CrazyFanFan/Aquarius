@@ -9,16 +9,16 @@ import CoreData
 import SwiftUI
 
 struct ContentView: View {
-    @StateObject private var session = AppSession.shared
-    @StateObject private var settings = AppSettings.shared
-    @StateObject private var store = TreeDataStore.shared
+    @ObservedObject private var session = AppSession.shared
+    @ObservedObject private var settings = AppSettings.shared
+    private let store = TreeDataStore.shared
     @State private var selectedData: TreeData?
 
     var body: some View {
         ZStack {
-            NavigationView {
-                Sidebar(settings: settings, session: session, store: store)
-
+            NavigationSplitView {
+                Sidebar(settings: settings, session: session)
+            } detail: {
                 if let data = selectedData {
                     TreeContent(settings: settings, treeData: data)
                 } else {

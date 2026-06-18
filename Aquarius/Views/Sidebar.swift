@@ -22,9 +22,8 @@ struct Sidebar: View {
     @Query(sort: \LockBookmark.timestamp, order: .forward)
     private var newItems: [LockBookmark]
 
-    @StateObject var settings: AppSettings
-    @StateObject var session: AppSession
-    @StateObject var store: TreeDataStore
+    @ObservedObject var settings: AppSettings
+    @ObservedObject var session: AppSession
 
     @State private var isPresented: Bool = false
     @State private var didRunInitialUpdate = false
@@ -71,16 +70,7 @@ struct Sidebar: View {
 
 private extension Sidebar {
     func view(for item: LockBookmark) -> some View {
-        NavigationLink {
-            if let data = store.data(for: item) {
-                TreeContent(settings: settings, treeData: data)
-            } else {
-                Text("""
-                    Failed to parse Podfile.lock.
-                    Check the files for conflicts or other formatting exceptions.
-                    """)
-            }
-        } label: {
+        NavigationLink(value: item) {
             Text(item.name ?? "Unknown")
         }
         .contextMenu {
@@ -133,10 +123,10 @@ private extension Sidebar {
 
 struct Sidebar_Previews: PreviewProvider {
     static var previews: some View {
-        Sidebar(settings: .shared, session: .shared, store: .shared)
+        Sidebar(settings: .shared, session: .shared)
     }
 }
 
 #Preview {
-    Sidebar(settings: .shared, session: .shared, store: .shared)
+    Sidebar(settings: .shared, session: .shared)
 }
