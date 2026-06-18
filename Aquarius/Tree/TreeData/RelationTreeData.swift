@@ -225,7 +225,7 @@ private extension RelationTreeData {
             if let associatedPods {
                 tmpShowNodes = associatedPods
             } else {
-                func associatedPods(start: Pod, keyPath: KeyPath<Pod, [String]>) -> [Pod] {
+                func collectAssociatedPods(start: Pod, keyPath: KeyPath<Pod, [String]>) -> [Pod] {
                     var result = Set(arrayLiteral: start)
                     var nexts = [start]
 
@@ -245,9 +245,10 @@ private extension RelationTreeData {
                 }
 
                 tmpShowNodes = [
-                    (.successors, associatedPods(start: start, keyPath: \.successors)),
-                    (.predecessors, associatedPods(start: start, keyPath: \.predecessors))
+                    (.successors, collectAssociatedPods(start: start, keyPath: \.successors)),
+                    (.predecessors, collectAssociatedPods(start: start, keyPath: \.predecessors))
                 ]
+                associatedPods = tmpShowNodes
             }
         } else {
             tmpShowNodes = [(.all, pods)]
