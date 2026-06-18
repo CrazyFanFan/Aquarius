@@ -9,7 +9,7 @@
 import Foundation
 
 final class TreeNode: NSObject {
-    var pod: Pod
+    let pod: Pod
     var successors: [TreeNode]?
     var predecessors: [TreeNode]?
 

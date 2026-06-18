@@ -158,7 +158,7 @@ extension String {
     // for show Podspec
     var isPodspecViewShow: Bool = false
     @ObservationIgnored var podspec: PodspecInfo?
-    @ObservationIgnored var podspecCache: [Pod: PodspecInfo] = [:]
+    @ObservationIgnored var podspecCache: [String: PodspecInfo] = [:]
 
     var isSubspeciesShow: Bool {
         didSet {
