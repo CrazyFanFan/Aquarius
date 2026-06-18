@@ -178,7 +178,8 @@ private extension TreeData {
         case .children:
             var result: String = pod.name
 
-            if var nexts = pod.nextLevel(isImpact) {
+            var nexts = pod.nextLevel(isImpact)
+            if !nexts.isEmpty {
                 result += Self.format(names: &nexts)
             }
 
@@ -196,7 +197,8 @@ private extension TreeData {
                 context.write(pod.nameData)
                 context.write(Constant.newline)
 
-                guard let nextNames = pod.nextLevel(isImpact), !nextNames.isEmpty else {
+                let nextNames = pod.nextLevel(isImpact)
+                guard !nextNames.isEmpty else {
                     if processed & 0x3FF == 0 { progress?(processed) }
                     continue
                 }
@@ -216,15 +218,14 @@ private extension TreeData {
             }
 
         case .pruneRecursive:
-            var names = pod.nextLevel(isImpact) ?? []
+            var names = pod.nextLevel(isImpact)
             var visited = Set(names)
             var index = 0
 
             while index < names.count {
-                if let nexts = nameToPodCache[names[index]]?.nextLevel(isImpact) {
-                    for name in nexts where visited.insert(name).inserted {
-                        names.append(name)
-                    }
+                let nexts = nameToPodCache[names[index]]?.nextLevel(isImpact) ?? []
+                for name in nexts where visited.insert(name).inserted {
+                    names.append(name)
                 }
                 index += 1
             }

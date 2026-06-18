@@ -284,8 +284,8 @@ private extension TreeData {
         }
     }
 
-    @MainActor func namesToNodes(deep: Int, names: [String]?) -> [TreeNode]? {
-        names?.compactMap { dependence -> TreeNode? in
+    @MainActor func namesToNodes(deep: Int, names: [String]) -> [TreeNode] {
+        names.compactMap { dependence -> TreeNode? in
             if let pod = nameToPodCache[dependence],
                let node = Optional(TreeNode(deep: deep, pod: pod)) {
                 return node
@@ -477,18 +477,10 @@ private extension TreeData {
         case .alphabeticalDescending:
             lhs.pod.name > rhs.pod.name
         case .numberAscending:
-            (lhs.pod.nextLevel(isImpact)?.count ?? 0) < (rhs.pod.nextLevel(isImpact)?.count ?? 0)
+            lhs.pod.nextLevel(isImpact).count < rhs.pod.nextLevel(isImpact).count
         case .numberDescending:
-            !((lhs.pod.nextLevel(isImpact)?.count ?? 0) < (rhs.pod.nextLevel(isImpact)?.count ?? 0))
+            !(lhs.pod.nextLevel(isImpact).count < rhs.pod.nextLevel(isImpact).count)
         }
-    }
-}
-
-private func < (lhs: Int?, rhs: Int?) -> Bool {
-    switch (lhs, rhs) {
-    case (.some, .none), (.none, .none): false
-    case (.none, .some): true
-    case let (.some(lhsValue), .some(rhsValue)): lhsValue < rhsValue
     }
 }
 
@@ -499,8 +491,8 @@ private extension OrderBy {
         switch self {
         case .alphabeticalAscending: { $0.pod.name < $1.pod.name }
         case .alphabeticalDescending: { $0.pod.name > $1.pod.name }
-        case .numberAscending: { $0.pod.nextLevel(isImpact)?.count < $1.pod.nextLevel(isImpact)?.count }
-        case .numberDescending: { !($0.pod.nextLevel(isImpact)?.count < $1.pod.nextLevel(isImpact)?.count) }
+        case .numberAscending: { $0.pod.nextLevel(isImpact).count < $1.pod.nextLevel(isImpact).count }
+        case .numberDescending: { !($0.pod.nextLevel(isImpact).count < $1.pod.nextLevel(isImpact).count) }
         }
     }
 }

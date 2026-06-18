@@ -75,7 +75,7 @@ final class DataReader {
             } else if let map = content as? [String: [String]] {
                 if let pod = Pod(map: map) {
                     lock.pods.append(pod)
-                    pod.successors?.forEach { name in
+                    pod.successors.forEach { name in
                         var content = predecessors[name] ?? []
                         content.append(pod.name)
                         predecessors[name] = content
@@ -113,16 +113,11 @@ final class DataReader {
                     partialResult[name] = mainPod
                 }
 
-                var successors = mainPod.successors ?? []
-                var predecessors = mainPod.predecessors ?? []
+                var successors = mainPod.successors
+                var predecessors = mainPod.predecessors
 
-                if let subspeciesSuccessors = pod.successors {
-                    successors.append(contentsOf: subspeciesSuccessors)
-                }
-
-                if let subspeciesPredecessors = pod.predecessors {
-                    predecessors.append(contentsOf: subspeciesPredecessors)
-                }
+                successors.append(contentsOf: pod.successors)
+                predecessors.append(contentsOf: pod.predecessors)
 
                 mainPod.successors = successors
                 mainPod.predecessors = predecessors
@@ -134,19 +129,15 @@ final class DataReader {
         .values
         .sorted(by: { $0.name < $1.name })
 
-        func removeDuplicates(_ strings: [String], podName: String) -> [String]? {
+        func removeDuplicates(_ strings: [String], podName: String) -> [String] {
             var names = Set(strings.map { rootName(of: $0) })
             names.remove(podName)
-            return names.isEmpty ? nil : names.sorted()
+            return names.sorted()
         }
 
         for index in pods.indices {
-            if let successors = pods[index].successors {
-                pods[index].successors = removeDuplicates(successors, podName: pods[index].name)
-            }
-            if let predecessors = pods[index].predecessors {
-                pods[index].predecessors = removeDuplicates(predecessors, podName: pods[index].name)
-            }
+            pods[index].successors = removeDuplicates(pods[index].successors, podName: pods[index].name)
+            pods[index].predecessors = removeDuplicates(pods[index].predecessors, podName: pods[index].name)
         }
 
         var lock = lock

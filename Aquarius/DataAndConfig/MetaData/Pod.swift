@@ -35,8 +35,8 @@ final class Pod {
     lazy var nameData: Data = .init(name.utf8)
     var lowercasedName: String
     var info: Info?
-    var successors: [String]?
-    var predecessors: [String]?
+    var successors: [String] = []
+    var predecessors: [String] = []
 
     init(podValue: String) {
         (name, info) = Self.format(podValue: podValue)
@@ -46,7 +46,7 @@ final class Pod {
     init?(map: [String: [String]]) {
         if let podValue = map.keys.first {
             (name, info) = Self.format(podValue: podValue)
-            successors = map[podValue]?.map { Self.format(podValue: $0).name }
+            successors = map[podValue, default: []].map { Self.format(podValue: $0).name }
         } else {
             return nil
         }
@@ -96,7 +96,7 @@ private extension Pod {
 }
 
 extension Pod {
-    func nextLevel(_ isImpactMode: Bool) -> [String]? {
+    func nextLevel(_ isImpactMode: Bool) -> [String] {
         isImpactMode ? predecessors : successors
     }
 }
