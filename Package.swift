@@ -10,18 +10,25 @@ let package = Package(
             name: "AquariusPerformance",
             path: "Aquarius",
             exclude: [
-                "AquariusApp.swift", "ContentView.swift", "Resources", "Views",
+                "App", "Persistence", "Resources", "Shared",
                 "Info.plist", "Aquarius.entitlements", "Aquarius.xcdatamodeld", "Preview Content",
-                "DataAndConfig/AppSession.swift", "DataAndConfig/AppSettings.swift",
-                "DataAndConfig/CoreData", "DataAndConfig/GlobalState.swift", "DataAndConfig/TreeDataStore.swift",
-                "DataAndConfig/MetaData/DataReader.swift", "DataAndConfig/MetaData/Details.swift",
-                "DataAndConfig/MetaData/LockFileInfo.swift", "DataAndConfig/MetaData/PodfileLock.swift",
-                "DataAndConfig/MetaData/SpecRepo.swift", "Tree/Constants.swift", "Tree/TreeData",
-                "Tool/BookmarkTool.swift", "Tool/DiskAccessHelper.swift", "Tool/Utils.swift"
+                "Models/PodfileLockReader.swift", "Models/Details.swift", "Models/LockfileLocation.swift",
+                "Models/PodfileLock.swift", "Models/SpecRepository.swift",
+                "Features/DependencyPaths", "Features/FileLibrary", "Features/Podspec", "Features/Settings",
+                "Features/DependencyTree/Views", "Features/DependencyTree/Navigation",
+                "Features/DependencyTree/Model/DependencyTreeModel.swift",
+                "Features/DependencyTree/Model/DependencyTreeModel+Copy.swift",
+                "Features/DependencyTree/Model/DependencyTreeModel+CopyTypes.swift",
+                "Features/DependencyTree/Model/DependencyTreeStore.swift",
+                "Features/DependencyTree/Model/DependencyCopyAction.swift",
+                "Features/DependencyTree/Model/TreeDisplayOptions.swift",
+                "Infrastructure/FileAccess", "Infrastructure/Export"
             ],
             sources: [
-                "DataAndConfig/MetaData/Pod.swift", "Tree/TreeNode.swift", "Tree/TreePresentation.swift",
-                "Tool/Pasteboard.swift", "Tool/VisibleNodesText.swift", "Tool/VisibleNodesCopier.swift"
+                "Models/Pod.swift", "Features/DependencyTree/Model/TreeNode.swift",
+                "Features/DependencyTree/Model/DependencyTreeSnapshot.swift",
+                "Infrastructure/Clipboard/Pasteboard.swift", "Infrastructure/Clipboard/VisibleNodesText.swift",
+                "Infrastructure/Clipboard/VisibleNodesCopier.swift"
             ]
         ),
         .testTarget(name: "AquariusPerformanceTests", dependencies: ["AquariusPerformance"], path: "Tests/Performance"),

@@ -7,38 +7,27 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0DF83352560332CFE6F11993A311C9C3 /* GlobalState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31C0D31171741D4D80905B5C97528737 /* GlobalState.swift */; };
 		2E5171C21EFAA76463F7149B2BB75DEC /* README_CN.md in Resources */ = {isa = PBXBuildFile; fileRef = 7AA331021A9A32BDF804E477A2DE02DA /* README_CN.md */; };
-		320306E38D46E9057798768D8AA5A891 /* Persistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1951EF075364A96ECB20A7F6BB2D5994 /* Persistence.swift */; };
+		320306E38D46E9057798768D8AA5A891 /* PersistenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1951EF075364A96ECB20A7F6BB2D5994 /* PersistenceController.swift */; };
 		33CDFC27ACD4BC44840A03E3BCCC65F0 /* Aquarius.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = 02FA363A9E65F76535E065C4CCB348E6 /* Aquarius.xcdatamodeld */; };
-		487B7FFEEA1FFE8ED27DBEFB3DD0770E /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56BB9BB4E09AE79EADFB516F72675D3D /* ContentView.swift */; };
-		5C0BE06929DE5B8141979A03C965B5B3 /* LockBookmark+.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59DB8F7518BF9682BD13E755C29CA482 /* LockBookmark+.swift */; };
+		5C0BE06929DE5B8141979A03C965B5B3 /* LockBookmark+FileAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59DB8F7518BF9682BD13E755C29CA482 /* LockBookmark+FileAccess.swift */; };
 		63120CC927BE8C7B000A9458 /* Yams in Frameworks */ = {isa = PBXBuildFile; productRef = 63120CC827BE8C7B000A9458 /* Yams */; };
 		63142D772ADD8BEF0026F245 /* LockBookmark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63142D762ADD8BEF0026F245 /* LockBookmark.swift */; };
 		6380EEA22A619DAA0094209E /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 6380EEA12A619DAA0094209E /* InfoPlist.xcstrings */; };
 		6380EEA42A619DAA0094209E /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 6380EEA32A619DAA0094209E /* Localizable.xcstrings */; };
-		64A1C0A12E1B4C2D0000B001 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64A1C0A12E1B4C2D0000A001 /* AppSettings.swift */; };
-		64A1C0A12E1B4C2D0000B002 /* AppSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64A1C0A12E1B4C2D0000A002 /* AppSession.swift */; };
-		64A1C0A12E1B4C2D0000B003 /* TreeDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64A1C0A12E1B4C2D0000A003 /* TreeDataStore.swift */; };
 		AC23EF05D5D5AF0384D9C8B8A90AFC82 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CAD41DF167E77D9689639F8B6A4F2CE9 /* Preview Assets.xcassets */; };
 		CCEB7621F1C69343F428A1A24A84920E /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = ADC4E0C6A08C31952BCCB4B16DAD0643 /* README.md */; };
-		DAA5B90916B09DE920A0A86F4D7A2038 /* AquariusApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB86065323AB7154B436356B19CECFB0 /* AquariusApp.swift */; };
 		ED58AADC737AEC8D050204ED3C92F574 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DE2F0CE822A9E69431ADCBA4923E4BCE /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		1951EF075364A96ECB20A7F6BB2D5994 /* Persistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Persistence.swift; sourceTree = "<group>"; };
-		31C0D31171741D4D80905B5C97528737 /* GlobalState.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GlobalState.swift; sourceTree = "<group>"; };
-		4C219A956759AA52DDD3B65C58D3C2D8 /* Aquarius.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = Aquarius.entitlements; path = Aquarius.entitlements; sourceTree = "<group>"; };
-		56BB9BB4E09AE79EADFB516F72675D3D /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		59DB8F7518BF9682BD13E755C29CA482 /* LockBookmark+.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LockBookmark+.swift"; sourceTree = "<group>"; };
+		1951EF075364A96ECB20A7F6BB2D5994 /* PersistenceController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceController.swift; sourceTree = "<group>"; };
+		4C219A956759AA52DDD3B65C58D3C2D8 /* Aquarius.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Aquarius.entitlements; sourceTree = "<group>"; };
+		59DB8F7518BF9682BD13E755C29CA482 /* LockBookmark+FileAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LockBookmark+FileAccess.swift"; sourceTree = "<group>"; };
 		63142D762ADD8BEF0026F245 /* LockBookmark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockBookmark.swift; sourceTree = "<group>"; };
 		6380EEA12A619DAA0094209E /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		6380EEA32A619DAA0094209E /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		63C1C1732AF25BC400E18BAA /* libz.1.1.3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libz.1.1.3.tbd; path = usr/lib/libz.1.1.3.tbd; sourceTree = SDKROOT; };
-		64A1C0A12E1B4C2D0000A001 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
-		64A1C0A12E1B4C2D0000A002 /* AppSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSession.swift; sourceTree = "<group>"; };
-		64A1C0A12E1B4C2D0000A003 /* TreeDataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TreeDataStore.swift; sourceTree = "<group>"; };
 		6B8F5A52192C95321FB019A5F85A046A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		76FDD4A88025B24028ED287D3FEEB6C6 /* Aquarius.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Aquarius.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7AA331021A9A32BDF804E477A2DE02DA /* README_CN.md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = README_CN.md; sourceTree = "<group>"; };
@@ -47,28 +36,32 @@
 		CAD41DF167E77D9689639F8B6A4F2CE9 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		D3420D56B2C3E7069F443FACECDA5CFC /* Podfile.lock */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = Podfile.lock; sourceTree = "<group>"; };
 		DE2F0CE822A9E69431ADCBA4923E4BCE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		EB86065323AB7154B436356B19CECFB0 /* AquariusApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AquariusApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		63CD0F2E2FE5AB65007C65D5 /* MetaData */ = {
+		63CD0F2E2FE5AB65007C65D5 /* Models */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MetaData;
+			path = Models;
 			sourceTree = "<group>";
 		};
-		63CD0F392FE5AB6B007C65D5 /* Tool */ = {
+		63CD0F392FE5AB6B007C65D5 /* Infrastructure */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Tool;
+			path = Infrastructure;
 			sourceTree = "<group>";
 		};
-		63CD0F492FE5AB6E007C65D5 /* Tree */ = {
+		63CD0F492FE5AB6E007C65D5 /* App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Tree;
+			path = App;
 			sourceTree = "<group>";
 		};
-		63CD0F642FE5AB74007C65D5 /* Views */ = {
+		63CD0F642FE5AB74007C65D5 /* Features */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Views;
+			path = Features;
+			sourceTree = "<group>";
+		};
+		8E3B50637CB54784AB289AF0 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -137,45 +130,32 @@
 			path = Resources;
 			sourceTree = "<group>";
 		};
-		BD6360C600918A90779721494C9DB67E /* CoreData */ = {
+		BD6360C600918A90779721494C9DB67E /* Persistence */ = {
 			isa = PBXGroup;
 			children = (
 				02FA363A9E65F76535E065C4CCB348E6 /* Aquarius.xcdatamodeld */,
 				63142D762ADD8BEF0026F245 /* LockBookmark.swift */,
-				59DB8F7518BF9682BD13E755C29CA482 /* LockBookmark+.swift */,
-				1951EF075364A96ECB20A7F6BB2D5994 /* Persistence.swift */,
+				59DB8F7518BF9682BD13E755C29CA482 /* LockBookmark+FileAccess.swift */,
+				1951EF075364A96ECB20A7F6BB2D5994 /* PersistenceController.swift */,
 			);
-			path = CoreData;
+			path = Persistence;
 			sourceTree = "<group>";
 		};
 		E18DA77457EA32EE7730B2B8DB63632D /* Aquarius */ = {
 			isa = PBXGroup;
 			children = (
 				4C219A956759AA52DDD3B65C58D3C2D8 /* Aquarius.entitlements */,
-				FBFF8C04850F007D8DA9597F02B0B33A /* DataAndConfig */,
+				BD6360C600918A90779721494C9DB67E /* Persistence */,
 				0833A089F5391066BCDB9B9DCA323E0D /* Preview Content */,
 				76C4B362227EC413935D92E4743A2F33 /* Resources */,
-				63CD0F392FE5AB6B007C65D5 /* Tool */,
-				63CD0F492FE5AB6E007C65D5 /* Tree */,
-				63CD0F642FE5AB74007C65D5 /* Views */,
-				EB86065323AB7154B436356B19CECFB0 /* AquariusApp.swift */,
-				56BB9BB4E09AE79EADFB516F72675D3D /* ContentView.swift */,
+				63CD0F392FE5AB6B007C65D5 /* Infrastructure */,
+				63CD0F492FE5AB6E007C65D5 /* App */,
+				63CD0F642FE5AB74007C65D5 /* Features */,
+				63CD0F2E2FE5AB65007C65D5 /* Models */,
+				8E3B50637CB54784AB289AF0 /* Shared */,
 				6B8F5A52192C95321FB019A5F85A046A /* Info.plist */,
 			);
 			path = Aquarius;
-			sourceTree = "<group>";
-		};
-		FBFF8C04850F007D8DA9597F02B0B33A /* DataAndConfig */ = {
-			isa = PBXGroup;
-			children = (
-				63CD0F2E2FE5AB65007C65D5 /* MetaData */,
-				BD6360C600918A90779721494C9DB67E /* CoreData */,
-				64A1C0A12E1B4C2D0000A001 /* AppSettings.swift */,
-				64A1C0A12E1B4C2D0000A002 /* AppSession.swift */,
-				64A1C0A12E1B4C2D0000A003 /* TreeDataStore.swift */,
-				31C0D31171741D4D80905B5C97528737 /* GlobalState.swift */,
-			);
-			path = DataAndConfig;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -192,10 +172,11 @@
 			buildRules = (
 			);
 			fileSystemSynchronizedGroups = (
-				63CD0F2E2FE5AB65007C65D5 /* MetaData */,
-				63CD0F392FE5AB6B007C65D5 /* Tool */,
-				63CD0F492FE5AB6E007C65D5 /* Tree */,
-				63CD0F642FE5AB74007C65D5 /* Views */,
+				63CD0F2E2FE5AB65007C65D5 /* Models */,
+				63CD0F392FE5AB6B007C65D5 /* Infrastructure */,
+				63CD0F492FE5AB6E007C65D5 /* App */,
+				63CD0F642FE5AB74007C65D5 /* Features */,
+				8E3B50637CB54784AB289AF0 /* Shared */,
 			);
 			name = Aquarius;
 			packageProductDependencies = (
@@ -261,14 +242,8 @@
 			isa = PBXSourcesBuildPhase;
 			files = (
 				33CDFC27ACD4BC44840A03E3BCCC65F0 /* Aquarius.xcdatamodeld in Sources */,
-				DAA5B90916B09DE920A0A86F4D7A2038 /* AquariusApp.swift in Sources */,
-				64A1C0A12E1B4C2D0000B001 /* AppSettings.swift in Sources */,
-				64A1C0A12E1B4C2D0000B002 /* AppSession.swift in Sources */,
-				64A1C0A12E1B4C2D0000B003 /* TreeDataStore.swift in Sources */,
-				487B7FFEEA1FFE8ED27DBEFB3DD0770E /* ContentView.swift in Sources */,
-				0DF83352560332CFE6F11993A311C9C3 /* GlobalState.swift in Sources */,
-				5C0BE06929DE5B8141979A03C965B5B3 /* LockBookmark+.swift in Sources */,
-				320306E38D46E9057798768D8AA5A891 /* Persistence.swift in Sources */,
+				5C0BE06929DE5B8141979A03C965B5B3 /* LockBookmark+FileAccess.swift in Sources */,
+				320306E38D46E9057798768D8AA5A891 /* PersistenceController.swift in Sources */,
 				63142D772ADD8BEF0026F245 /* LockBookmark.swift in Sources */,
 			);
 		};
@@ -514,7 +489,7 @@
 			);
 			currentVersion = 7D0624704A59CF188D297C16EB6E9EA6 /* Aquarius.xcdatamodel */;
 			name = Aquarius.xcdatamodeld;
-			path = ../../Aquarius.xcdatamodeld;
+			path = ../Aquarius.xcdatamodeld;
 			sourceTree = "<group>";
 			versionGroupType = wrapper.xcdatamodel;
 		};
