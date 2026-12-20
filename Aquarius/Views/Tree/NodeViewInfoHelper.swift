@@ -52,8 +52,8 @@ enum NodeViewInfoHelper {
 
         if count > 0 {
             Image(systemName: node.isExpanded ? "chevron.down" : "chevron.right")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundColor(node.isExpanded ? .close : .main)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(node.isExpanded ? Color.accentColor : Color.secondary)
                 .frame(width: 14)
         } else {
             Color.clear.frame(width: 14)
@@ -65,16 +65,15 @@ enum NodeViewInfoHelper {
         let count = node.nextCount(isImpactMode)
 
         if count > 0 {
-            let tint = node.isExpanded ? Color.close : Color.main
-
             Text("\(count)")
-                .font(.caption.weight(.semibold))
+                .font(.system(size: 10, weight: .medium))
                 .monospacedDigit()
-                .foregroundColor(tint)
+                .fixedSize()
+                .foregroundStyle(.secondary)
                 .padding(.horizontal, 6)
-                .padding(.vertical, 1)
+                .padding(.vertical, 2)
                 .background {
-                    Capsule().fill(tint.opacity(0.14))
+                    Capsule().fill(Color.primary.opacity(0.06))
                 }
         }
     }
@@ -90,18 +89,24 @@ enum NodeViewInfoHelper {
     }
 
     static func nameAndCount(_ node: TreeNode, isImpactMode: Bool, isIgnoreNodeDeep: Bool) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             disclosureIndicator(node, isImpactMode: isImpactMode)
             name(node)
+                .font(.system(size: 13, weight: node.deep == 0 ? .semibold : .regular))
+                .lineLimit(1)
+                .help(node.pod.name)
             countBadge(node, isImpactMode: isImpactMode)
             Spacer()
         }
-        .padding(.leading, CGFloat(node.deep > 0 ? (isIgnoreNodeDeep ? 30 : node.deep * 30) : 0))
+        .padding(.leading, NodeTreeGuides.contentInset(depth: node.deep, ignoresDepth: isIgnoreNodeDeep))
     }
 
     static func version(_ node: TreeNode) -> some View {
         Text((node.pod.info?.name ?? ""))
-            .padding(EdgeInsets(top: 3, leading: 0, bottom: 3, trailing: 5))
-            .foregroundColor(.secondary)
+            .font(.system(size: 11))
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .help(node.pod.info?.name ?? "")
     }
 }

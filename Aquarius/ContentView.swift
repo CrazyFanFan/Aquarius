@@ -24,7 +24,8 @@ struct ContentView: View {
                 } else {
                     ContentUnavailableView(
                         "Select a Podfile.lock",
-                        systemImage: "paperplane"
+                        systemImage: "doc.text.magnifyingglass",
+                        description: Text("Open or drop a Podfile.lock to inspect its dependencies.")
                     )
                 }
             }

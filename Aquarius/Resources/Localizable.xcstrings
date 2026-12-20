@@ -168,6 +168,23 @@
         }
       }
     },
+    "Cancel Copy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel Copy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消复制"
+          }
+        }
+      }
+    },
     "Clear Cache" : {
       "localizations" : {
         "en" : {
@@ -479,6 +496,40 @@
         }
       }
     },
+    "Count Ascending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count Ascending"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数量升序"
+          }
+        }
+      }
+    },
+    "Count Descending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count Descending"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数量降序"
+          }
+        }
+      }
+    },
     "Default Settings" : {
       "localizations" : {
         "en" : {
@@ -511,6 +562,40 @@
         }
       }
     },
+    "Dependencies" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dependencies"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依赖"
+          }
+        }
+      }
+    },
+    "Dependencies show the modules a module uses. Dependents show the modules that use it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dependencies show the modules a module uses. Dependents show the modules that use it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“依赖”显示当前模块使用了哪些模块；“被依赖”显示哪些模块使用了当前模块。"
+          }
+        }
+      }
+    },
     "Dependency Analysis" : {
       "localizations" : {
         "en" : {
@@ -534,6 +619,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "依赖项"
+          }
+        }
+      }
+    },
+    "Dependents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dependents"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "被依赖"
           }
         }
       }
@@ -633,6 +735,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "解析 Podfile.lock 失败，\n请检查文件是否存在冲突或者其他格式异常。"
+          }
+        }
+      }
+    },
+    "Files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件"
           }
         }
       }
@@ -859,6 +978,40 @@
         }
       }
     },
+    "Name Ascending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name Ascending"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名称升序"
+          }
+        }
+      }
+    },
+    "Name Descending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name Descending"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名称降序"
+          }
+        }
+      }
+    },
     "No branch tag or commit specified, automatic checkout commit: %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1015,6 +1168,23 @@
         }
       }
     },
+    "Open or drop a Podfile.lock to inspect its dependencies." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open or drop a Podfile.lock to inspect its dependencies."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开或拖入 Podfile.lock，查看模块之间的依赖关系。"
+          }
+        }
+      }
+    },
     "Path: %lld, Count: %lld (↓)" : {
       "localizations" : {
         "en" : {
@@ -1030,6 +1200,9 @@
           }
         }
       }
+    },
+    "Podfile.lock" : {
+
     },
     "Podspec preview is not available for Git sources." : {
       "localizations" : {
@@ -1338,6 +1511,23 @@
         }
       }
     },
+    "Show Subspecies" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Subspecies"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示子模块"
+          }
+        }
+      }
+    },
     "Showing the first %lld shortest paths. Use search to narrow the result." : {
       "localizations" : {
         "en" : {
@@ -1415,6 +1605,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "子图节点"
+          }
+        }
+      }
+    },
+    "Submodules" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Submodules"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "子模块"
           }
         }
       }

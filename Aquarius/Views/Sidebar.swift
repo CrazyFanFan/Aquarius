@@ -33,17 +33,30 @@ struct Sidebar: View {
             view(for: $0)
         }
         .listStyle(SidebarListStyle())
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack {
+                Text("Files")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 6)
+        }
+        .navigationTitle("Files")
         .toolbar {
             Button {
                 isPresented.toggle()
             } label: {
                 Image(systemName: "gearshape")
             }
+            .help("Global Settings")
             .popover(isPresented: $isPresented) {
                 AquariusSettings(settings: settings)
             }
         }
-        .frame(minWidth: 250, alignment: .leading)
+        .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 280)
         .onAppear {
             guard !didRunInitialUpdate else { return }
             didRunInitialUpdate = true
@@ -64,7 +77,15 @@ struct Sidebar: View {
 private extension Sidebar {
     func view(for item: LockBookmark) -> some View {
         NavigationLink(value: item) {
-            Text(item.name ?? "Unknown")
+            Label {
+                Text(item.name ?? "Unknown")
+                    .font(.system(size: 13))
+                    .lineLimit(1)
+            } icon: {
+                Image(systemName: "doc.text")
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 4)
         }
         .contextMenu {
             Button("Delete") {

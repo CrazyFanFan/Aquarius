@@ -39,7 +39,7 @@ struct TreeContent: View {
 
 private extension TreeContent {
     @MainActor func mainContent() -> some View {
-        VStack {
+        VStack(spacing: 0) {
             blockingTips().animation(.easeInOut, value: treeData.copyResult)
 
             PageMenu(treeData: treeData) // Top operation bar
@@ -51,6 +51,9 @@ private extension TreeContent {
             } else {
                 singleColumn()
             }
+
+            Divider()
+            TreeStatusBar(total: treeData.showNodes.filter { $0.deep == 0 }.count)
         }
         .overlay(alignment: .top) {
             floatingTips()
@@ -77,6 +80,8 @@ private extension TreeContent {
                 }
             }
         }
+        .navigationTitle(treeData.lockFile.url.deletingLastPathComponent().lastPathComponent)
+        .navigationSubtitle("Podfile.lock")
         .frame(minWidth: 700, minHeight: 400, alignment: .center)
     }
 
@@ -84,45 +89,100 @@ private extension TreeContent {
     @MainActor
     @available(macOS 13, *)
     func tableContent() -> some View {
-        Table(treeData.showNodes) {
-            TableColumn("Nodes") { node in
+        let rows = NodeTreeRow.makeRows(
+            nodes: treeData.showNodes,
+            ignoresDepth: settings.isIgnoreNodeDeep,
+            isImpactMode: treeData.isImpact
+        )
+
+        return Table(rows) {
+            TableColumn("Nodes") { row in
                 NodeViewInfoHelper.nameAndCount(
-                    node,
+                    row.node,
                     isImpactMode: treeData.isImpact,
                     isIgnoreNodeDeep: settings.isIgnoreNodeDeep
                 )
-                .modifier(NodeViewModifier(treeData: treeData, node: node) {
+                .frame(minHeight: 32)
+                .background {
+                    NodeTreeGuides(guides: row.guides)
+                }
+                .padding(.horizontal, 6)
+                .modifier(NodeViewModifier(treeData: treeData, node: row.node) {
                     relationNode = $0
                 })
             }
 
-            TableColumn("Version") { node in
-                NodeViewInfoHelper.version(node)
+            TableColumn("Version") { row in
+                NodeViewInfoHelper.version(row.node)
             }
             .width(ideal: 60, max: 220)
         }
+        .alternatingRowBackgrounds(.enabled)
     }
 
     /// Single column
     @MainActor func singleColumn() -> some View {
-        ScrollView {
-            // List，用 LazyVGrid 是为了更好的性能
-            LazyVGrid(
-                columns: [GridItem(.flexible())],
-                alignment: .center,
-                spacing: nil,
-                pinnedViews: []
-            ) {
-                ForEach(treeData.showNodes) { node in
-                    NodeView(settings: settings, node: node, isImpactMode: self.treeData.isImpact)
-                        .modifier(NodeViewModifier(treeData: treeData, node: node) {
-                            relationNode = $0
-                        })
+        let rows = NodeTreeRow.makeRows(
+            nodes: treeData.showNodes,
+            ignoresDepth: settings.isIgnoreNodeDeep,
+            isImpactMode: treeData.isImpact
+        )
+
+        return VStack(spacing: 0) {
+            TreeColumnHeader()
+
+            ScrollView {
+                // List，用 LazyVGrid 是为了更好的性能
+                LazyVGrid(
+                    columns: [GridItem(.flexible())],
+                    alignment: .center,
+                    spacing: 0,
+                    pinnedViews: []
+                ) {
+                    ForEach(rows) { row in
+                        NodeView(settings: settings, node: row.node, isImpactMode: treeData.isImpact, guides: row.guides)
+                            .modifier(NodeViewModifier(treeData: treeData, node: row.node) {
+                                relationNode = $0
+                            })
+                    }
                 }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
             }
-            .padding(5)
-            .animation(.default, value: treeData.showNodes)
         }
+    }
+}
+
+private struct TreeColumnHeader: View {
+    var body: some View {
+        HStack {
+            Text("Nodes")
+                .padding(.leading, 22)
+            Spacer()
+            Text("Version")
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 22)
+        .padding(.top, 8)
+        .padding(.bottom, 2)
+    }
+}
+
+private struct TreeStatusBar: View {
+    let total: Int
+
+    var body: some View {
+        HStack {
+            Text("Total: \(total)")
+                .monospacedDigit()
+            Spacer()
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .background(.bar)
     }
 }
 

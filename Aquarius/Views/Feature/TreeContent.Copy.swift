@@ -10,15 +10,6 @@ import SwiftUI
 extension TreeContent {
     private static let tipsDismissDelay: UInt64 = 3_000_000_000
 
-    private static func tipsBackgroundColor(for colorScheme: ColorScheme) -> Color {
-        switch colorScheme {
-        case .dark:
-            Color(red: 0.46, green: 0.32, blue: 0.10).opacity(0.9)
-        default:
-            Color(red: 1.0, green: 0.86, blue: 0.28).opacity(0.42)
-        }
-    }
-
     @inline(__always) @ViewBuilder func bannerTip(
         _ title: String,
         _ message: String? = nil
@@ -39,28 +30,45 @@ extension TreeContent {
         _ message: Text? = nil,
         @ViewBuilder actions: () -> some View
     ) -> some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading) {
-                Text(LocalizedStringKey(title)).font(.title3)
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "info.circle")
+                .foregroundStyle(.secondary)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text(LocalizedStringKey(title))
+                    .font(.callout.weight(.semibold))
                 if let message {
                     message
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
-                HStack {
-                    Spacer()
+                HStack(spacing: 8) {
                     actions()
                 }
+                .controlSize(.small)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             Button {
                 treeData.copyResult = nil
             } label: {
-                Image(systemName: "xmark.circle.fill")
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
             }
             .buttonStyle(.borderless)
         }
-        .padding(5)
-        .background(Self.tipsBackgroundColor(for: colorScheme))
+        .padding(12)
+        .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(Color.orange.opacity(0.12))
+                .allowsHitTesting(false)
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
     }
 
     @ViewBuilder func floatingTips() -> some View {
@@ -80,8 +88,8 @@ extension TreeContent {
             .foregroundStyle(.primary)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .background(Self.tipsBackgroundColor(for: colorScheme), in: Capsule())
-            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.35 : 0.12), radius: 8, y: 3)
+            .background(.regularMaterial, in: Capsule())
+            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.2 : 0.08), radius: 6, y: 2)
             .transition(.move(edge: .top).combined(with: .opacity))
             .zIndex(1)
             .task(id: treeData.copyResult) {

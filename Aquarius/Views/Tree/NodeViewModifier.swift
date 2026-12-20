@@ -16,7 +16,9 @@ struct NodeViewModifier: ViewModifier {
         content
             .contentShape(Rectangle())
             .onTapGesture {
-                treeData.onSelected(node: node)
+                withAnimation(.easeInOut(duration: 0.16)) {
+                    treeData.onSelected(node: node)
+                }
             }
             .contextMenu {
                 menus(node.pod)

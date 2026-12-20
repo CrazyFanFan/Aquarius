@@ -13,21 +13,32 @@ struct NodeView: View {
 
     var node: TreeNode
     var isImpactMode: Bool
+    var guides: [NodeTreeGuide] = []
+
+    @State private var isHovered = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                NodeViewInfoHelper.nameAndCount(
-                    node,
-                    isImpactMode: isImpactMode,
-                    isIgnoreNodeDeep: settings.isIgnoreNodeDeep
-                )
+        HStack(spacing: 16) {
+            NodeViewInfoHelper.nameAndCount(
+                node,
+                isImpactMode: isImpactMode,
+                isIgnoreNodeDeep: settings.isIgnoreNodeDeep
+            )
+            if let version = node.pod.info?.name, !version.isEmpty {
                 NodeViewInfoHelper.version(node)
             }
-
-            Divider()
         }
-        .font(.system(size: 14))
+        .frame(minHeight: 32)
+        .background {
+            NodeTreeGuides(guides: guides)
+        }
+        .padding(.horizontal, 10)
+        .background {
+            RoundedRectangle(cornerRadius: 6)
+                .fill(Color.accentColor.opacity(isHovered ? 0.08 : 0))
+        }
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
     }
 }
 
