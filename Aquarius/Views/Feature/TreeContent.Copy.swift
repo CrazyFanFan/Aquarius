@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-extension TreeContent {
+extension TreePane {
     private static let tipsDismissDelay: UInt64 = 3_000_000_000
 
     @inline(__always) @ViewBuilder func bannerTip(

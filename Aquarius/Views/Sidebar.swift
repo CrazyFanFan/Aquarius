@@ -56,7 +56,7 @@ struct Sidebar: View {
                 AquariusSettings(settings: settings)
             }
         }
-        .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 280)
+        .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 240)
         .onAppear {
             guard !didRunInitialUpdate else { return }
             didRunInitialUpdate = true

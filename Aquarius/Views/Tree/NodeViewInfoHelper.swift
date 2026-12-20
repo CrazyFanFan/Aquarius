@@ -8,7 +8,7 @@
 import Foundation
 import SwiftUI
 
-enum NodeViewInfoHelper {
+@MainActor enum NodeViewInfoHelper {
     private static func highlight(string: String, indices: Set<String.Index>?) -> some View {
         guard let indices, !indices.isEmpty else { return Text(string) }
 
@@ -47,12 +47,18 @@ enum NodeViewInfoHelper {
     }
 
     @ViewBuilder
-    private static func disclosureIndicator(_ row: NodeTreeRow) -> some View {
+    private static func disclosureIndicator(_ row: NodeTreeRow, onExpand: @escaping () -> Void) -> some View {
         if row.count > 0 {
-            Image(systemName: row.isExpanded ? "chevron.down" : "chevron.right")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(row.isExpanded ? Color.accentColor : Color.secondary)
-                .frame(width: 14)
+            Button(action: onExpand) {
+                Image(systemName: row.isExpanded ? "chevron.down" : "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(row.isExpanded ? Color.accentColor : Color.secondary)
+                    .frame(width: 14, height: 28)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(row.isExpanded ? Text("Collapse Module") : Text("Expand Module"))
+            .accessibilityValue(Text(row.node.pod.name))
         } else {
             Color.clear.frame(width: 14)
         }
@@ -84,25 +90,34 @@ enum NodeViewInfoHelper {
         highlight(string: node.pod.name, indices: node.indices)
     }
 
-    static func nameAndCount(_ row: NodeTreeRow, isIgnoreNodeDeep: Bool) -> some View {
-        HStack(spacing: 8) {
-            disclosureIndicator(row)
+    static func nameAndCount(_ row: NodeTreeRow, isIgnoreNodeDeep: Bool, onExpand: @escaping () -> Void = {}) -> some View {
+        HStack(spacing: 6) {
+            disclosureIndicator(row, onExpand: onExpand)
             highlight(string: row.node.pod.name, indices: row.indices)
                 .font(.system(size: 13, weight: row.deep == 0 ? .semibold : .regular))
                 .lineLimit(1)
                 .help(row.node.pod.name)
+                .layoutPriority(1)
+            versionTag(row.node.pod.info?.version)
             countBadge(row)
-            Spacer()
+            Spacer(minLength: 0)
         }
         .padding(.leading, NodeTreeGuides.contentInset(depth: row.deep, ignoresDepth: isIgnoreNodeDeep))
     }
 
-    static func version(_ node: TreeNode) -> some View {
-        Text((node.pod.info?.name ?? ""))
-            .font(.system(size: 11))
-            .monospacedDigit()
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .help(node.pod.info?.name ?? "")
+    @ViewBuilder
+    static func versionTag(_ version: String?) -> some View {
+        if let version, !version.isEmpty {
+            Text(version.trimmingCharacters(in: .whitespacesAndNewlines.union(.init(charactersIn: "()"))))
+                .font(.system(size: 10, weight: .medium))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(Color.primary.opacity(0.045), in: Capsule())
+                .help(version)
+        }
     }
 }

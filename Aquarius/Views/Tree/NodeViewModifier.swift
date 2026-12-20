@@ -10,15 +10,18 @@ import SwiftUI
 struct NodeViewModifier: ViewModifier {
     let treeData: TreeData
     var node: TreeNode
+    let onInspect: (TreeNode) -> Void
     let onShowRelation: (TreeNode) -> Void
 
     func body(content: Self.Content) -> some View {
         content
             .contentShape(Rectangle())
             .onTapGesture {
-                withAnimation(.easeInOut(duration: 0.16)) {
-                    treeData.onSelected(node: node)
-                }
+                onInspect(node)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityAction {
+                onInspect(node)
             }
             .contextMenu {
                 menus(node.pod)

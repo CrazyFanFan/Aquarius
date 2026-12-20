@@ -9,13 +9,17 @@
 import SwiftUI
 
 struct TreeContent: View {
-    @Environment(\.colorScheme) var colorScheme
-
     @ObservedObject var settings: AppSettings
     @Bindable var treeData: TreeData
 
-    @State private var isFullVersionShow: Bool = false
     @State private var relationNode: TreeNode?
+    @State private var navigation: TreeNavigation
+
+    init(settings: AppSettings, treeData: TreeData, initialSelection: Pod? = nil) {
+        self.settings = settings
+        self.treeData = treeData
+        _navigation = State(initialValue: TreeNavigation(initialSelection: initialSelection))
+    }
 
     var body: some View {
 #if DEBUG
@@ -39,27 +43,33 @@ struct TreeContent: View {
 
 private extension TreeContent {
     @MainActor func mainContent() -> some View {
-        VStack(spacing: 0) {
-            blockingTips().animation(.easeInOut, value: treeData.copyResult)
-
-            PageMenu(treeData: treeData) // Top operation bar
-
-            Divider()
-
-            TreeListContent(
-                treeData: treeData,
-                useTable: settings.useNewListStyle,
+        HSplitView {
+            TreePane(
+                treeData: treeData, useTable: settings.useNewListStyle,
                 ignoresDepth: settings.isIgnoreNodeDeep,
-                relationNode: $relationNode
+                navigation: navigation, relationNode: $relationNode
             )
+                .frame(minWidth: 380, idealWidth: 470, maxWidth: .infinity)
 
-            Divider()
-            TreeStatusBar(total: treeData.visibleSnapshot.rootCount)
-        }
-        .overlay(alignment: .top) {
-            floatingTips()
-                .padding(.top, 8)
-                .animation(.easeInOut, value: treeData.copyResult)
+            ModuleInspector(treeData: treeData, pod: navigation.selection?.pod,
+                            canGoBack: navigation.canGoBack, onGoBack: {
+                navigation.goBack(rows: treeData.visibleSnapshot.rows,
+                                  pods: treeData.nameToPodCache, useTable: settings.useNewListStyle)
+            }) { pod in
+                navigation.inspect(pod, rows: treeData.visibleSnapshot.rows)
+            } onShowRelation: { node in
+                relationNode = node
+            }
+            .frame(minWidth: 280, idealWidth: 320, maxWidth: 360)
+            .onAppear {
+                navigation.reconcile(rows: treeData.visibleSnapshot.rows, pods: treeData.nameToPodCache)
+            }
+            .onChange(of: treeData.visibleSnapshot.rows.first?.id) { _, _ in
+                navigation.reconcile(rows: treeData.visibleSnapshot.rows, pods: treeData.nameToPodCache)
+            }
+            .onChange(of: treeData.lockFile.url) { _, _ in
+                navigation.reset()
+            }
         }
         .sheet(isPresented: $treeData.isPodspecViewShow) {
             PodspecView(podspec: treeData.podspec)
@@ -83,14 +93,52 @@ private extension TreeContent {
         }
         .navigationTitle(treeData.lockFile.url.deletingLastPathComponent().lastPathComponent)
         .navigationSubtitle("Podfile.lock")
-        .frame(minWidth: 700, minHeight: 400, alignment: .center)
+        .frame(minHeight: 400, alignment: .center)
+    }
+
+}
+
+struct TreePane: View {
+    @Environment(\.colorScheme) var colorScheme
+    @Bindable var treeData: TreeData
+    let useTable: Bool
+    let ignoresDepth: Bool
+    let navigation: TreeNavigation
+    @Binding var relationNode: TreeNode?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            blockingTips().animation(.easeInOut, value: treeData.copyResult)
+
+            PageMenu(treeData: treeData) // Top operation bar
+
+            Divider()
+
+            TreeListContent(
+                treeData: treeData,
+                useTable: useTable,
+                ignoresDepth: ignoresDepth,
+                navigation: navigation,
+                relationNode: $relationNode
+            )
+
+            Divider()
+            TreeStatusBar(total: treeData.visibleSnapshot.rootCount)
+        }
+        .overlay(alignment: .top) {
+            floatingTips()
+                .padding(.top, 8)
+                .animation(.easeInOut, value: treeData.copyResult)
+        }
     }
 }
 
 private struct TreeListContent: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Bindable var treeData: TreeData
     let useTable: Bool
     let ignoresDepth: Bool
+    let navigation: TreeNavigation
     @Binding var relationNode: TreeNode?
 
     var body: some View {
@@ -109,26 +157,19 @@ private struct TreeListContent: View {
 
         return Table(rows) {
             TableColumn("Nodes") { row in
-                NodeViewInfoHelper.nameAndCount(
-                    row,
-                    isIgnoreNodeDeep: ignoresDepth
-                )
-                .frame(minHeight: 32)
-                .background {
-                    NodeTreeGuides(guides: ignoresDepth ? [] : row.guides)
+                NodeView(row: row, ignoresDepth: ignoresDepth, isSelected: navigation.isSelected(row)) {
+                    expand(row.node)
                 }
-                .padding(.horizontal, 6)
-                .modifier(NodeViewModifier(treeData: treeData, node: row.node) {
+                .equatable()
+                .modifier(NodeViewModifier(treeData: treeData, node: row.node, onInspect: {
+                    navigation.selectFromTree($0.pod, rowID: $0.id, rows: treeData.visibleSnapshot.rows)
+                }) {
                     relationNode = $0
                 })
             }
-
-            TableColumn("Version") { row in
-                NodeViewInfoHelper.version(row.node)
-            }
-            .width(ideal: 60, max: 220)
         }
         .alternatingRowBackgrounds(.enabled)
+        .background(TreeScrollBridge(navigation: navigation, useTable: true, request: navigation.scrollRequest))
     }
 
     /// Single column
@@ -138,25 +179,46 @@ private struct TreeListContent: View {
         return VStack(spacing: 0) {
             TreeColumnHeader()
 
-            ScrollView {
-                // List，用 LazyVGrid 是为了更好的性能
-                LazyVGrid(
-                    columns: [GridItem(.flexible())],
-                    alignment: .center,
-                    spacing: 0,
-                    pinnedViews: []
-                ) {
-                    ForEach(rows) { row in
-                        NodeView(row: row, ignoresDepth: ignoresDepth)
-                            .equatable()
-                            .modifier(NodeViewModifier(treeData: treeData, node: row.node) {
-                                relationNode = $0
-                            })
+            ScrollViewReader { proxy in
+                ScrollView {
+                    // List，用 LazyVGrid 是为了更好的性能
+                    LazyVGrid(
+                        columns: [GridItem(.flexible())],
+                        alignment: .center,
+                        spacing: 0,
+                        pinnedViews: []
+                    ) {
+                        ForEach(rows) { row in
+                            NodeView(row: row, ignoresDepth: ignoresDepth, isSelected: navigation.isSelected(row)) {
+                                expand(row.node)
+                            }
+                                .equatable()
+                                .modifier(NodeViewModifier(treeData: treeData, node: row.node, onInspect: {
+                                    navigation.selectFromTree($0.pod, rowID: $0.id, rows: treeData.visibleSnapshot.rows)
+                                }) {
+                                    relationNode = $0
+                                })
+                                .id(row.id)
+                        }
                     }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+                .background(TreeScrollBridge(navigation: navigation, useTable: false, request: navigation.scrollRequest))
+                .onChange(of: navigation.scrollRequest) { _, request in
+                    guard let request, case let .reveal(id, _) = request.destination else { return }
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: TreeScrollBridge.animationDuration)) {
+                        proxy.scrollTo(id)
+                    }
+                    navigation.acknowledgeScroll(request.sequence)
+                }
             }
+        }
+    }
+
+    private func expand(_ node: TreeNode) {
+        withAnimation(.easeInOut(duration: 0.16)) {
+            treeData.onSelected(node: node)
         }
     }
 }
@@ -167,7 +229,6 @@ private struct TreeColumnHeader: View {
             Text("Nodes")
                 .padding(.leading, 22)
             Spacer()
-            Text("Version")
         }
         .font(.caption)
         .foregroundStyle(.secondary)

@@ -21,6 +21,7 @@ struct ContentView: View {
             } detail: {
                 if let data = selectedData {
                     TreeContent(settings: settings, treeData: data)
+                        .id(ObjectIdentifier(data))
                 } else {
                     ContentUnavailableView(
                         "Select a Podfile.lock",
