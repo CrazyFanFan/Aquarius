@@ -5,7 +5,7 @@ import XCTest
 final class VisibleNodesTextTests: XCTestCase, @unchecked Sendable {
     // Copied from the committed Copy All action in 6bba95e, not from the new encoder.
     private func baseline(_ nodes: [TreeNode]) -> Data {
-        Data(nodes.map { (0..<$0.deep).map { _ in "\t" }.joined() + $0.pod.name }.joined(separator: "\n").utf8)
+        Data(nodes.map { (0..<$0.depth).map { _ in "\t" }.joined() + $0.pod.name }.joined(separator: "\n").utf8)
     }
 
     private func encode(_ nodes: [TreeNode]) throws -> Data {
@@ -14,17 +14,17 @@ final class VisibleNodesTextTests: XCTestCase, @unchecked Sendable {
 
     func testData_emptyAndSingleRow() throws {
         XCTAssertEqual(try encode([]), Data())
-        let nodes = [TreeNode(deep: 0, pod: Pod(podValue: "Only"))]
+        let nodes = [TreeNode(depth: 0, pod: Pod(podValue: "Only"))]
         XCTAssertEqual(try encode(nodes), Data("Only".utf8))
     }
 
     func testData_unicodeIndentationDuplicatesAndLineEndings() throws {
         let nodes = [
-            TreeNode(deep: 0, pod: Pod(podValue: "模块🧪")),
-            TreeNode(deep: 2, pod: Pod(podValue: "Duplicate")),
-            TreeNode(deep: 1, pod: Pod(podValue: "Duplicate")),
-            TreeNode(deep: 0, pod: Pod(podValue: "Ends\n")),
-            TreeNode(deep: 0, pod: Pod(podValue: ""))
+            TreeNode(depth: 0, pod: Pod(podValue: "模块🧪")),
+            TreeNode(depth: 2, pod: Pod(podValue: "Duplicate")),
+            TreeNode(depth: 1, pod: Pod(podValue: "Duplicate")),
+            TreeNode(depth: 0, pod: Pod(podValue: "Ends\n")),
+            TreeNode(depth: 0, pod: Pod(podValue: ""))
         ]
         XCTAssertEqual(try encode(nodes), Data("模块🧪\n\t\tDuplicate\n\tDuplicate\nEnds\n\n".utf8))
         XCTAssertEqual(try encode(nodes), baseline(nodes))
@@ -32,20 +32,20 @@ final class VisibleNodesTextTests: XCTestCase, @unchecked Sendable {
     }
 
     func testData_tabChunkBoundary() throws {
-        let nodes = [TreeNode(deep: 2049, pod: Pod(podValue: "Leaf"))]
+        let nodes = [TreeNode(depth: 2049, pod: Pod(podValue: "Leaf"))]
         XCTAssertEqual(try encode(nodes), baseline(nodes))
     }
 
     func testData_memoryAndFileThresholdsMatchBaseline() throws {
         for size in [VisibleNodesText.memoryLimit - 1, VisibleNodesText.memoryLimit, VisibleNodesText.memoryLimit + 1] {
-            let nodes = [TreeNode(deep: 0, pod: Pod(podValue: String(repeating: "x", count: size)))]
+            let nodes = [TreeNode(depth: 0, pod: Pod(podValue: String(repeating: "x", count: size)))]
             XCTAssertEqual(try encode(nodes), baseline(nodes))
         }
     }
 
     func testData_largeMultiRowRepeatedCopyAndCleanup() throws {
         let pod = Pod(podValue: String(repeating: "字", count: 30))
-        let nodes = (0..<20_000).map { TreeNode(deep: $0 % 5, pod: pod) }
+        let nodes = (0..<20_000).map { TreeNode(depth: $0 % 5, pod: pod) }
         let expected = baseline(nodes)
         let directory = FileManager.default.temporaryDirectory
         let before = Set(try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasPrefix("Aquarius-copy-") })
@@ -65,7 +65,7 @@ final class VisibleNodesCopierTests: XCTestCase, @unchecked Sendable {
         let board = NSPasteboard.withUniqueName()
         defer { board.releaseGlobally() }
         let copier = VisibleNodesCopier(pasteboard: board)
-        let nodes = [TreeNode(deep: 1, pod: Pod(podValue: "模块🧪"))]
+        let nodes = [TreeNode(depth: 1, pod: Pod(podValue: "模块🧪"))]
         for _ in 0..<3 {
             copier.copy(nodes: nodes)
             await copier.task?.value
@@ -86,9 +86,9 @@ final class VisibleNodesCopierTests: XCTestCase, @unchecked Sendable {
         let board = NSPasteboard.withUniqueName()
         defer { board.releaseGlobally() }
         let copier = VisibleNodesCopier(pasteboard: board)
-        let node = TreeNode(deep: 1, pod: Pod(podValue: "Captured"))
+        let node = TreeNode(depth: 1, pod: Pod(podValue: "Captured"))
         copier.copy(nodes: [node])
-        node.deep = 9
+        node.depth = 9
         await copier.task?.value
         XCTAssertEqual(board.string(forType: .string), "\tCaptured")
     }
@@ -97,9 +97,9 @@ final class VisibleNodesCopierTests: XCTestCase, @unchecked Sendable {
         let board = NSPasteboard.withUniqueName()
         defer { board.releaseGlobally() }
         let copier = VisibleNodesCopier(pasteboard: board)
-        let old = TreeNode(deep: 0, pod: Pod(podValue: String(repeating: "old", count: 400_000)))
+        let old = TreeNode(depth: 0, pod: Pod(podValue: String(repeating: "old", count: 400_000)))
         copier.copy(nodes: [old])
-        copier.copy(nodes: [TreeNode(deep: 0, pod: Pod(podValue: "Latest"))])
+        copier.copy(nodes: [TreeNode(depth: 0, pod: Pod(podValue: "Latest"))])
         await copier.task?.value
         XCTAssertEqual(board.string(forType: .string), "Latest")
     }
@@ -108,7 +108,7 @@ final class VisibleNodesCopierTests: XCTestCase, @unchecked Sendable {
         let board = NSPasteboard.withUniqueName()
         defer { board.releaseGlobally() }
         let copier = VisibleNodesCopier(pasteboard: board)
-        copier.copy(nodes: [TreeNode(deep: 0, pod: Pod(podValue: "Old"))])
+        copier.copy(nodes: [TreeNode(depth: 0, pod: Pod(podValue: "Old"))])
         board.declareTypes([.string], owner: nil)
         board.setString("Newer clipboard interaction", forType: .string)
         await copier.task?.value
@@ -120,7 +120,7 @@ final class VisibleNodesCopierTests: XCTestCase, @unchecked Sendable {
         defer { board.releaseGlobally() }
         let copier = VisibleNodesCopier(pasteboard: board)
         let name = String(repeating: "文本🧪", count: 110_000)
-        copier.copy(nodes: [TreeNode(deep: 0, pod: Pod(podValue: name))])
+        copier.copy(nodes: [TreeNode(depth: 0, pod: Pod(podValue: name))])
         await copier.task?.value
         XCTAssertEqual(board.string(forType: .string), name)
     }

@@ -1,5 +1,5 @@
 //
-//  Sidebar.swift
+//  FileSidebarView.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2022/10/23.
@@ -8,19 +8,19 @@
 import SwiftData
 import SwiftUI
 
-struct Sidebar: View {
+struct FileSidebarView: View {
     // TODO: CoreData 迁移到 SwiftData 的代码，未来某一天应该删除
-    @Environment(\.managedObjectContext) private var viewContext
-    @Environment(\.modelContext) private var swiftDataViewContext
+    @Environment(\.managedObjectContext) private var legacyContext
+    @Environment(\.modelContext) private var modelContext
 
     // TODO: CoreData 迁移到 SwiftData 的代码，未来某一天应该删除
     @FetchRequest(
         sortDescriptors: [NSSortDescriptor(keyPath: \Lock.timestamp, ascending: true)],
         animation: .default
     )
-    private var items: FetchedResults<Lock>
+    private var legacyLocks: FetchedResults<Lock>
     @Query(sort: \LockBookmark.timestamp, order: .forward)
-    private var newItems: [LockBookmark]
+    private var bookmarks: [LockBookmark]
 
     @ObservedObject var settings: AppSettings
     @ObservedObject var session: AppSession
@@ -29,8 +29,8 @@ struct Sidebar: View {
     @State private var didRunInitialUpdate = false
 
     var body: some View {
-        List(newItems, id: \.self, selection: $session.selection) {
-            view(for: $0)
+        List(bookmarks, id: \.self, selection: $session.selection) {
+            bookmarkRow(for: $0)
         }
         .listStyle(SidebarListStyle())
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -61,18 +61,18 @@ struct Sidebar: View {
                 await Task.yield()
                 // TODO: CoreData 迁移到 SwiftData 的代码，未来某一天应该删除
                 migrateFromCoreData()
-                if settings.isBookmarkEnable {
-                    session.selection = session.selection ?? newItems.first
+                if settings.remembersOpenedFiles {
+                    session.selection = session.selection ?? bookmarks.first
                 } else {
-                    delete(items: Array(newItems))
+                    delete(bookmarks: Array(bookmarks))
                 }
             }
         }
     }
 }
 
-private extension Sidebar {
-    func view(for item: LockBookmark) -> some View {
+private extension FileSidebarView {
+    func bookmarkRow(for item: LockBookmark) -> some View {
         NavigationLink(value: item) {
             Label {
                 Text(item.name ?? "Unknown")
@@ -86,7 +86,7 @@ private extension Sidebar {
         }
         .contextMenu {
             Button("Delete") {
-                self.delete(items: [item])
+                self.delete(bookmarks: [item])
                 if item == session.selection {
                     session.selection = nil
                 }
@@ -105,25 +105,25 @@ private extension Sidebar {
     }
 }
 
-private extension Sidebar {
-    private func delete(items: [LockBookmark]) {
+private extension FileSidebarView {
+    private func delete(bookmarks: [LockBookmark]) {
         withAnimation {
-            items.forEach(swiftDataViewContext.delete)
-            try? swiftDataViewContext.save()
+            bookmarks.forEach(modelContext.delete)
+            try? modelContext.save()
         }
     }
 
     // TODO: CoreData 迁移到 SwiftData 的代码，未来某一天应该删除
     private func migrateFromCoreData() {
-        let existingIDs = Set(newItems.map(\.id))
+        let existingIDs = Set(bookmarks.map(\.id))
         var migratedLocks: [Lock] = []
 
-        for lock in items {
+        for lock in legacyLocks {
             guard let bookmark = lock.bookmark, let id = lock.id, let timestamp = lock.timestamp else { continue }
             migratedLocks.append(lock)
 
             guard !existingIDs.contains(id) else { continue }
-            swiftDataViewContext.insert(LockBookmark(
+            modelContext.insert(LockBookmark(
                 bookmark: bookmark,
                 id: id,
                 name: lock.name,
@@ -136,22 +136,17 @@ private extension Sidebar {
         guard !migratedLocks.isEmpty else { return }
 
         do {
-            try swiftDataViewContext.save()
-            migratedLocks.forEach(viewContext.delete)
-            try viewContext.save()
+            try modelContext.save()
+            migratedLocks.forEach(legacyContext.delete)
+            try legacyContext.save()
         } catch {
-            swiftDataViewContext.rollback()
-            viewContext.rollback()
+            modelContext.rollback()
+            legacyContext.rollback()
         }
     }
 }
 
-struct Sidebar_Previews: PreviewProvider {
-    static var previews: some View {
-        Sidebar(settings: .shared, session: .shared)
-    }
-}
 
 #Preview {
-    Sidebar(settings: .shared, session: .shared)
+    FileSidebarView(settings: .shared, session: .shared)
 }

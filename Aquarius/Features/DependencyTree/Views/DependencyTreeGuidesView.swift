@@ -1,13 +1,13 @@
 import SwiftUI
 
-struct NodeTreeGuides: View {
+struct DependencyTreeGuidesView: View {
     nonisolated static let levelIndent: CGFloat = 22
     nonisolated static let disclosureWidth: CGFloat = 28
     nonisolated static let rowHeight: CGFloat = 32
     nonisolated static let contentSpacing: CGFloat = 6
     private static let indicatorCenter: CGFloat = disclosureWidth / 2
 
-    let guides: [NodeTreeGuide]
+    let guides: [DependencyTreeGuide]
 
     nonisolated static func contentInset(depth: Int, ignoresDepth: Bool) -> CGFloat {
         CGFloat(ignoresDepth ? min(depth, 1) : depth) * levelIndent

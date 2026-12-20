@@ -1,5 +1,5 @@
 //
-//  NodeView.swift
+//  DependencyTreeRowView.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2020/1/5.
@@ -8,29 +8,29 @@
 
 import SwiftUI
 
-struct NodeView: View, Equatable {
-    let row: NodeTreeRow
+struct DependencyTreeRowView: View, Equatable {
+    let row: DependencyTreeRow
     let ignoresDepth: Bool
     var isSelected = false
     var onInspect: () -> Void = {}
-    var onExpand: () -> Void = {}
+    var onToggleExpansion: () -> Void = {}
 
     private static let horizontalPadding: CGFloat = 10
 
     var body: some View {
-        NodeViewInfoHelper.nameAndCount(
-            row,
-            isIgnoreNodeDeep: ignoresDepth,
-            onExpand: onExpand
+        DependencyRowContentView(
+            row: row,
+            ignoresDepth: ignoresDepth,
+            onToggleExpansion: onToggleExpansion
         )
-        .frame(minHeight: NodeTreeGuides.rowHeight)
+        .frame(minHeight: DependencyTreeGuidesView.rowHeight)
         .background {
-            NodeTreeGuides(guides: ignoresDepth ? [] : row.guides)
+            DependencyTreeGuidesView(guides: ignoresDepth ? [] : row.guides)
         }
         .padding(.horizontal, Self.horizontalPadding)
-        .modifier(RowHighlight(isSelected: isSelected))
+        .modifier(RowHighlightModifier(isSelected: isSelected))
         .contentShape(Rectangle())
-        .help(row.count > 0 ? Text("Click to inspect; double-click to expand or collapse.") : Text("Select a Module"))
+        .help(row.relatedModuleCount > 0 ? Text("Click to inspect; double-click to expand or collapse.") : Text("Select a Module"))
         .simultaneousGesture(SpatialTapGesture().onEnded { value in
             guard !isDisclosureHit(value.location) else { return }
             onInspect()
@@ -38,22 +38,22 @@ struct NodeView: View, Equatable {
         .simultaneousGesture(SpatialTapGesture(count: 2).onEnded { value in
             guard !isDisclosureHit(value.location) else { return }
             onInspect()
-            if row.count > 0 { onExpand() }
+            if row.relatedModuleCount > 0 { onToggleExpansion() }
         })
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 
     private func isDisclosureHit(_ point: CGPoint) -> Bool {
-        guard row.count > 0 else { return false }
-        let start = Self.horizontalPadding + NodeTreeGuides.contentInset(depth: row.deep, ignoresDepth: ignoresDepth)
-        return point.x >= start && point.x < start + NodeTreeGuides.disclosureWidth
+        guard row.relatedModuleCount > 0 else { return false }
+        let start = Self.horizontalPadding + DependencyTreeGuidesView.contentInset(depth: row.depth, ignoresDepth: ignoresDepth)
+        return point.x >= start && point.x < start + DependencyTreeGuidesView.disclosureWidth
     }
 
-    nonisolated static func == (lhs: NodeView, rhs: NodeView) -> Bool {
+    nonisolated static func == (lhs: DependencyTreeRowView, rhs: DependencyTreeRowView) -> Bool {
         lhs.row == rhs.row && lhs.ignoresDepth == rhs.ignoresDepth && lhs.isSelected == rhs.isSelected
     }
 }
 
 #Preview {
-    NodeView(row: .init(node: TreeNode(deep: 0, pod: Pod(podValue: "test")), isImpactMode: false), ignoresDepth: false)
+    DependencyTreeRowView(row: .init(node: TreeNode(depth: 0, pod: Pod(podValue: "test")), isShowingDependents: false), ignoresDepth: false)
 }

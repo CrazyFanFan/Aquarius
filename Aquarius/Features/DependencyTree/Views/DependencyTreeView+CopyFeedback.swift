@@ -1,5 +1,5 @@
 //
-//  TreeContent.Copy.swift
+//  DependencyTreeView+CopyFeedback.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2025/3/26.
@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-extension TreePane {
+extension DependencyTreePane {
     private static let tipsDismissDelay: UInt64 = 3_000_000_000
 
     @inline(__always) @ViewBuilder func bannerTip(
@@ -54,7 +54,7 @@ extension TreePane {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Button {
-                treeData.copyResult = nil
+                treeModel.copyResult = nil
             } label: {
                 Image(systemName: "xmark")
                     .font(.caption.weight(.medium))
@@ -74,7 +74,7 @@ extension TreePane {
     }
 
     @ViewBuilder func floatingTips() -> some View {
-        switch treeData.copyOrigin == .tree ? treeData.copyResult : nil {
+        switch treeModel.copyOrigin == .tree ? treeModel.copyResult : nil {
         case .some(.string), .some(.copied):
             floatingTip("Copied")
         case .some(.cancelled):
@@ -88,12 +88,12 @@ extension TreePane {
         StatusToast(message: Text(LocalizedStringKey(title)), symbol: title == "Copy cancelled" ? "minus.circle" : "checkmark.circle")
             .transition(.move(edge: .top).combined(with: .opacity))
             .zIndex(1)
-            .task(id: treeData.copyResult) {
+            .task(id: treeModel.copyResult) {
                 do { try await Task.sleep(nanoseconds: Self.tipsDismissDelay) }
                 catch { return }
-                switch treeData.copyResult {
+                switch treeModel.copyResult {
                 case .some(.string), .some(.copied), .some(.cancelled):
-                    treeData.copyResult = nil
+                    treeModel.copyResult = nil
                 default:
                     break
                 }
@@ -101,7 +101,7 @@ extension TreePane {
     }
 
     @MainActor @ViewBuilder func blockingTips() -> some View {
-        if treeData.copyOrigin == .tree, let result = treeData.copyResult {
+        if treeModel.copyOrigin == .tree, let result = treeModel.copyResult {
             switch result {
             case let .file(url):
                 let message = String(

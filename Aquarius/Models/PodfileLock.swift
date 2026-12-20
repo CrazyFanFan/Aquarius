@@ -21,7 +21,7 @@ enum PodfileLockRootKey: String {
 struct PodfileLock {
     var pods: [Pod] = []
     var dependencies: [Pod] = []
-    var specRepos: [SpecRepo] = []
+    var specRepos: [SpecRepository] = []
     var externalSources: [String: [String: String]] = [:]
     var checkoutOptions: [String: [String: String]] = [:]
     var specChecksums: [String: String] = [:]

@@ -1,12 +1,12 @@
 import SwiftUI
 
-struct ModuleInspector: View {
-    @Bindable var treeData: TreeData
+struct ModuleInspectorView: View {
+    @Bindable var treeModel: DependencyTreeModel
     let pod: Pod?
     let canGoBack: Bool
     let onGoBack: () -> Void
     let onInspect: (Pod) -> Void
-    let onShowRelation: (TreeNode) -> Void
+    let onShowDependencyPaths: (TreeNode) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -33,9 +33,9 @@ struct ModuleInspector: View {
             if let selected = pod {
                 // Use the current model after the submodule display mode changes.
                 let rootName = String(selected.name.split(separator: "/").first ?? "")
-                let pod = treeData.nameToPodCache[selected.name]
-                    ?? treeData.nameToPodCache[rootName] ?? selected
-                let lock = treeData.lock
+                let pod = treeModel.podsByName[selected.name]
+                    ?? treeModel.podsByName[rootName] ?? selected
+                let lock = treeModel.activeLockfile
 
                 ModuleInspectorHeader(pod: pod)
                     .padding(20)
@@ -45,8 +45,8 @@ struct ModuleInspector: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
-                        ModuleInspectorActions(treeData: treeData, pod: pod) {
-                            onShowRelation(TreeNode(deep: 0, pod: pod))
+                        ModuleInspectorActions(treeModel: treeModel, pod: pod) {
+                            onShowDependencyPaths(TreeNode(depth: 0, pod: pod))
                         }
 
                         Divider()
@@ -55,14 +55,14 @@ struct ModuleInspector: View {
 
                         ModuleInspectorRelations(
                             title: "Dependencies", emptyText: "No direct dependencies",
-                            names: pod.successors, treeData: treeData, onInspect: onInspect
+                            names: pod.dependencies, treeModel: treeModel, onInspect: onInspect
                         )
 
                         Divider()
 
                         ModuleInspectorRelations(
                             title: "Dependents", emptyText: "No direct dependents",
-                            names: pod.predecessors, treeData: treeData, onInspect: onInspect
+                            names: pod.dependents, treeModel: treeModel, onInspect: onInspect
                         )
                     }
                     .padding(20)
@@ -80,7 +80,7 @@ struct ModuleInspector: View {
         }
         .background(Color(nsColor: .controlBackgroundColor))
         .overlay(alignment: .top) {
-            InspectorCopyStatus(treeData: treeData)
+            InspectorCopyStatus(treeModel: treeModel)
                 .padding(.top, 44)
                 .padding(.horizontal, 12)
         }
@@ -97,11 +97,11 @@ private struct ModuleInspectorHeader: View {
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
 
-            NodeViewInfoHelper.versionTag(pod.info?.version)
+            VersionBadgeView(version: pod.versionInfo?.version)
 
             HStack(spacing: 16) {
-                Text("Dependencies: \(pod.successors.count)")
-                Text("Dependents: \(pod.predecessors.count)")
+                Text("Dependencies: \(pod.dependencies.count)")
+                Text("Dependents: \(pod.dependents.count)")
             }
             .font(.caption)
             .monospacedDigit()
@@ -111,9 +111,9 @@ private struct ModuleInspectorHeader: View {
 }
 
 private struct ModuleInspectorActions: View {
-    let treeData: TreeData
+    let treeModel: DependencyTreeModel
     let pod: Pod
-    let onShowRelation: () -> Void
+    let onShowDependencyPaths: () -> Void
 
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
@@ -128,12 +128,12 @@ private struct ModuleInspectorActions: View {
                 }
             }
             GridRow {
-                Button { treeData.showPodspec(of: pod) } label: {
+                Button { treeModel.showPodspec(of: pod) } label: {
                     Label("Show Podspec", systemImage: "doc.text")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .disabled(!hasPodspecSource)
-                Button(action: onShowRelation) {
+                Button(action: onShowDependencyPaths) {
                     Label("Dependency Paths", systemImage: "point.3.connected.trianglepath.dotted")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -154,32 +154,32 @@ private struct ModuleInspectorActions: View {
 
     private var hasPodspecSource: Bool {
         let root = String(pod.name.split(separator: "/").first ?? "")
-        guard let lock = treeData.lock else { return false }
+        guard let lock = treeModel.activeLockfile else { return false }
         return lock.externalSources[root] != nil || lock.specRepos.contains { $0.pods.contains(root) }
     }
 
-    private func copy(_ strategy: TreeData.CopyingStrategy) {
-        treeData.cancelCurrentCopyTask(reportsCancellation: false)
-        treeData.startCopyStatus(with: pod, and: strategy, isImpact: false, origin: .inspector)
+    private func copy(_ strategy: DependencyTreeModel.CopyStrategy) {
+        treeModel.cancelCopy(reportsCancellation: false)
+        treeModel.startCopy(of: pod, strategy: strategy, isShowingDependents: false, origin: .inspector)
     }
 }
 
 private struct InspectorCopyStatus: View {
-    let treeData: TreeData
+    let treeModel: DependencyTreeModel
 
     var body: some View {
-        if treeData.copyOrigin == .inspector {
-            if treeData.isCopying {
+        if treeModel.copyOrigin == .inspector {
+            if treeModel.isCopying {
                 HStack {
                     ProgressView().controlSize(.small)
                     Text("Copying...")
                     Spacer()
-                    Button("Cancel Copy") { treeData.cancelCurrentCopyTask() }
+                    Button("Cancel Copy") { treeModel.cancelCopy() }
                 }
                 .font(.caption)
                 .padding(10)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
-            } else if let result = treeData.copyResult {
+            } else if let result = treeModel.copyResult {
                 VStack(spacing: 6) {
                     switch result {
                     case .string, .copied: StatusToast(message: Text("Copied"))
@@ -191,7 +191,7 @@ private struct InspectorCopyStatus: View {
                             HStack {
                                 Button("Open") { NSWorkspace.shared.open(url) }
                                 Button("Show in Finder") { NSWorkspace.shared.selectFile(url.path, inFileViewerRootedAtPath: "") }
-                                Button("Close") { treeData.copyResult = nil }
+                                Button("Close") { treeModel.copyResult = nil }
                             }.controlSize(.small)
                         }
                         .padding(10)
@@ -203,7 +203,7 @@ private struct InspectorCopyStatus: View {
                     case .string, .copied, .cancelled:
                         do { try await Task.sleep(for: .seconds(3)) }
                         catch { return }
-                        if treeData.copyResult == result { treeData.copyResult = nil }
+                        if treeModel.copyResult == result { treeModel.copyResult = nil }
                     default: break
                     }
                 }
@@ -220,7 +220,7 @@ private struct ModuleInspectorSource: View {
         if let lock {
             let external = lock.externalSources[name] ?? [:]
             let checkout = lock.checkoutOptions[name] ?? [:]
-            let repo = lock.specRepos.first { $0.pods.contains(name) }?.repo
+            let repo = lock.specRepos.first { $0.pods.contains(name) }?.urlString
 
             VStack(alignment: .leading, spacing: 10) {
                 Text("Source").font(.callout.weight(.semibold))
@@ -267,7 +267,7 @@ private struct ModuleInspectorRelations: View {
     let title: LocalizedStringKey
     let emptyText: LocalizedStringKey
     let names: [String]
-    let treeData: TreeData
+    let treeModel: DependencyTreeModel
     let onInspect: (Pod) -> Void
 
     var body: some View {
@@ -287,24 +287,24 @@ private struct ModuleInspectorRelations: View {
 
             LazyVStack(spacing: 0) {
                 ForEach(names, id: \.self) { name in
-                    let pod = treeData.nameToPodCache[name]
+                    let pod = treeModel.podsByName[name]
                     Button {
                         if let pod { onInspect(pod) }
                     } label: {
                         HStack(spacing: 6) {
                             Text(name).lineLimit(1).help(name).layoutPriority(1)
                             Spacer(minLength: 0)
-                            NodeViewInfoHelper.versionTag(pod?.info?.version)
+                            VersionBadgeView(version: pod?.versionInfo?.version)
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 9, weight: .medium))
                                 .foregroundStyle(.tertiary)
                         }
                         .font(.system(size: 12))
-                        .frame(minHeight: NodeTreeGuides.rowHeight)
+                        .frame(minHeight: DependencyTreeGuidesView.rowHeight)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .modifier(RowHighlight(isSelected: false))
+                    .modifier(RowHighlightModifier(isSelected: false))
                     .disabled(pod == nil)
                 }
             }

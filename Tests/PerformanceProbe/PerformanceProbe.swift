@@ -28,14 +28,14 @@ import Foundation
         if mode.hasPrefix("snapshot") {
             let depths = mode == "snapshot-control" ? Array(repeating: 0, count: 32) : [0] + Array(1...16) + Array((1...15).reversed())
             let pod = Pod(podValue: "Node")
-            let nodes = depths.map { TreeNode(deep: $0, pod: pod) }
-            _ = NodeTreeSnapshot()
+            let nodes = depths.map { TreeNode(depth: $0, pod: pod) }
+            _ = DependencyTreeSnapshot()
             let before = allocatedBytes()
-            let snapshot = NodeTreeSnapshot(nodes: nodes)
+            let snapshot = DependencyTreeSnapshot(nodes: nodes)
             let allocated = max(0, allocatedBytes() - before)
             let guides = snapshot.rows.reduce(0) { $0 + $1.guides.count }
-            let bound = nodes.count * MemoryLayout<NodeTreeRow>.stride * 2
-                + guides * MemoryLayout<NodeTreeGuide>.stride * 2 + 64 * 1024
+            let bound = nodes.count * MemoryLayout<DependencyTreeRow>.stride * 2
+                + guides * MemoryLayout<DependencyTreeGuide>.stride * 2 + 64 * 1024
             precondition(allocated <= bound)
             print(String(data: try JSONSerialization.data(withJSONObject: [
                 "demand": nodes.count + guides, "sizing": nodes.count,
@@ -44,7 +44,7 @@ import Foundation
             return
         }
         let pod = Pod(podValue: "Dependency_" + String(repeating: "x", count: 85))
-        let nodes = (0..<count).map { TreeNode(deep: $0 % 40, pod: pod) }
+        let nodes = (0..<count).map { TreeNode(depth: $0 % 40, pod: pod) }
         let lines = nodes.map(VisibleNodesText.Line.init(node:))
         let byteCount = try VisibleNodesText.byteCount(for: lines)
         let board = NSPasteboard.withUniqueName()
@@ -60,7 +60,7 @@ import Foundation
 
         if mode == "old" {
             // Exact serializer and pasteboard call from 6bba95e's Copy All action.
-            let text = nodes.map { (0..<$0.deep).map { _ in "\t" }.joined() + $0.pod.name }.joined(separator: "\n")
+            let text = nodes.map { (0..<$0.depth).map { _ in "\t" }.joined() + $0.pod.name }.joined(separator: "\n")
             encoderPeak = peakBytes()
             encoderAllocated = allocatedBytes()
             board.declareTypes([.string], owner: nil)

@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct AquariusSettings: View {
+struct AppSettingsView: View {
     @ObservedObject var settings: AppSettings
     @State private var feedback = OperationFeedback()
     @State private var isClearingCache = false
@@ -8,21 +8,21 @@ struct AquariusSettings: View {
     var body: some View {
         Form {
             Section("General") {
-                Toggle("Bookmark", isOn: $settings.isBookmarkEnable)
-                Toggle("Ignore Modification Date", isOn: $settings.isIgnoreLastModificationDate)
-                Picker("Indentation", selection: $settings.isIgnoreNodeDeep) {
+                Toggle("Bookmark", isOn: $settings.remembersOpenedFiles)
+                Toggle("Ignore Modification Date", isOn: $settings.ignoresFileModificationDate)
+                Picker("Indentation", selection: $settings.ignoresNodeDepth) {
                     Text("Automatic").tag(false)
                     Text("Ignore").tag(true)
                 }
-                Picker("List Style", selection: $settings.useNewListStyle) {
+                Picker("List Style", selection: $settings.usesTableLayout) {
                     Label("Tree List", systemImage: "list.bullet.indent").tag(false)
                     Label("Table", systemImage: "tablecells").tag(true)
                 }
             }
 
             Section {
-                PageCommonSettings(orderRule: $settings.orderRule, detailMode: $settings.detailMode,
-                                   isSubspeciesShow: $settings.isSubspeciesShow)
+                TreeDefaultsSettingsView(sortOrder: $settings.sortOrder, browsingDirection: $settings.browsingDirection,
+                                   showsSubspecs: $settings.showsSubspecs)
             } header: {
                 Text("Default Settings")
             } footer: {
@@ -34,22 +34,22 @@ struct AquariusSettings: View {
             }
 
             Section("Cache") {
-                Picker("Cache Location", selection: $settings.locationOfCacheFile) {
-                    Text("Temporary Folder").tag(LocationOfCacheFile.system)
-                    Text("Application").tag(LocationOfCacheFile.application)
+                Picker("Cache Location", selection: $settings.exportCacheLocation) {
+                    Text("Temporary Folder").tag(ExportCacheLocation.system)
+                    Text("Application").tag(ExportCacheLocation.application)
                 }
                 HStack {
                     Button("Clear Cache") {
                         isClearingCache = true
                         Task {
-                            let succeeded = await Task.detached { Utils.clear() }.value
+                            let succeeded = await Task.detached { DependencyExportCache.clearGeneratedExports() }.value
                             isClearingCache = false
                             feedback.show(succeeded ? "Cache Cleared" : "Failed to clear cache.", isError: !succeeded)
                         }
                     }
                     .disabled(isClearingCache)
                     Button("Open Cache Folder") {
-                        if !Utils.openTheCacheDirectory() { feedback.show("Unable to Open Cache Folder", isError: true) }
+                        if !DependencyExportCache.revealDirectory() { feedback.show("Unable to Open Cache Folder", isError: true) }
                     }
                     if isClearingCache { ProgressView().controlSize(.small) }
                 }
@@ -58,10 +58,10 @@ struct AquariusSettings: View {
         .formStyle(.grouped)
         .frame(minWidth: 440, idealWidth: 500, maxWidth: 680, minHeight: 440, idealHeight: 560)
         .navigationTitle("Preferences")
-        .modifier(FeedbackOverlay(feedback: feedback))
+        .modifier(OperationFeedbackModifier(feedback: feedback))
     }
 }
 
 #Preview {
-    AquariusSettings(settings: .shared)
+    AppSettingsView(settings: .shared)
 }

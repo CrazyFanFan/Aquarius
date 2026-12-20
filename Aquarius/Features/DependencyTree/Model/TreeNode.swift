@@ -10,37 +10,37 @@ import Foundation
 
 final class TreeNode: NSObject {
     let pod: Pod
-    var successors: [TreeNode]?
-    var predecessors: [TreeNode]?
+    var dependencies: [TreeNode]?
+    var dependents: [TreeNode]?
 
-    var deep: Int
+    var depth: Int
     var isExpanded: Bool = false
 
-    var indices: Set<String.Index>?
+    var matchIndices: Set<String.Index>?
 
-    init(deep: Int, pod: Pod, successors: [TreeNode]? = nil, predecessors: [TreeNode]? = nil) {
-        self.deep = deep
+    init(depth: Int, pod: Pod, dependencies: [TreeNode]? = nil, dependents: [TreeNode]? = nil) {
+        self.depth = depth
         self.pod = pod
-        self.successors = successors
-        self.predecessors = predecessors
+        self.dependencies = dependencies
+        self.dependents = dependents
     }
 
-    func copy(with deep: Int, isImpact: Bool) -> TreeNode {
+    func copy(atDepth depth: Int, isShowingDependents: Bool) -> TreeNode {
         TreeNode(
-            deep: deep,
+            depth: depth,
             pod: pod,
-            successors: isImpact ? nil : successors?.map { $0.copy(with: deep + 1, isImpact: isImpact) },
-            predecessors: isImpact ? predecessors?.map { $0.copy(with: deep + 1, isImpact: isImpact) } : nil
+            dependencies: isShowingDependents ? nil : dependencies?.map { $0.copy(atDepth: depth + 1, isShowingDependents: isShowingDependents) },
+            dependents: isShowingDependents ? dependents?.map { $0.copy(atDepth: depth + 1, isShowingDependents: isShowingDependents) } : nil
         )
     }
 
     @inline(__always)
-    func nextCount(_ isImpact: Bool) -> Int {
-        isImpact ? pod.predecessors.count : pod.successors.count
+    func relatedModuleCount(_ isShowingDependents: Bool) -> Int {
+        isShowingDependents ? pod.dependents.count : pod.dependencies.count
     }
 
-    func hasMore(isImpact: Bool) -> Bool {
-        nextCount(isImpact) != 0
+    func hasRelatedModules(isShowingDependents: Bool) -> Bool {
+        relatedModuleCount(isShowingDependents) != 0
     }
 }
 

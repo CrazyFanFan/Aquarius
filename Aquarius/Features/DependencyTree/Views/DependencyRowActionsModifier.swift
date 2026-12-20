@@ -1,5 +1,5 @@
 //
-//  NodeViewModifier.swift
+//  DependencyRowActionsModifier.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2022/10/24.
@@ -7,11 +7,11 @@
 
 import SwiftUI
 
-struct NodeViewModifier: ViewModifier {
-    let treeData: TreeData
+struct DependencyRowActionsModifier: ViewModifier {
+    let treeModel: DependencyTreeModel
     var node: TreeNode
     let onInspect: (TreeNode) -> Void
-    let onShowRelation: (TreeNode) -> Void
+    let onShowDependencyPaths: (TreeNode) -> Void
 
     func body(content: Self.Content) -> some View {
         content
@@ -21,45 +21,45 @@ struct NodeViewModifier: ViewModifier {
                 onInspect(node)
             }
             .contextMenu {
-                menus(node.pod)
+                contextMenuItems(for: node.pod)
             }
             .frame(maxWidth: .infinity)
     }
 }
 
-private extension NodeViewModifier {
+private extension DependencyRowActionsModifier {
     /// Cell 右键菜单
     /// - Parameter pod: 当前点击的 Pod
     /// - Returns: 菜单Items
     @MainActor
     @inline(__always)
-    func menus(_ pod: Pod) -> some View {
+    func contextMenuItems(for pod: Pod) -> some View {
         return Group {
             Text("Copy Operations").font(.headline)
 
             ForEach(DependencyCopyAction.allCases) { action in
-                Button(action.title(isImpact: treeData.isImpact)) {
-                    copy(with: pod, and: action.strategy)
+                Button(action.title(isShowingDependents: treeModel.isShowingDependents)) {
+                    copy(of: pod, strategy: action.strategy)
                 }
             }
 
             Divider()
             Text("View Information").font(.headline)
             Button("Show Podspec") {
-                self.treeData.showPodspec(of: pod)
+                self.treeModel.showPodspec(of: pod)
             }
 
             Divider()
             Text("Dependency Analysis").font(.headline)
             Button("Show Dependency Paths") {
-                onShowRelation(node)
+                onShowDependencyPaths(node)
             }
         }
     }
 
     @MainActor
-    func copy(with pod: Pod, and type: TreeData.CopyingStrategy) {
-        treeData.cancelCurrentCopyTask(reportsCancellation: false)
-        treeData.startCopyStatus(with: pod, and: type)
+    func copy(of pod: Pod, strategy: DependencyTreeModel.CopyStrategy) {
+        treeModel.cancelCopy(reportsCancellation: false)
+        treeModel.startCopy(of: pod, strategy: strategy)
     }
 }

@@ -1,5 +1,5 @@
 //
-//  TreeData.Copy.swift
+//  DependencyTreeModel+Copy.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2021/12/4.
@@ -8,7 +8,7 @@
 import Foundation
 import Quartz
 
-private enum Constant {
+private enum TreeTextFormat {
     static let lConnector = Data("└── ".utf8)
     static let tConnector = Data("├── ".utf8)
     static let lastPrefix = Data("    ".utf8)
@@ -25,30 +25,30 @@ private struct RecursiveCopyFrame {
 
 // MARK: - Data Copy
 
-extension TreeData {
-    @MainActor func startCopyStatus(with pod: Pod, and deepMode: CopyingStrategy,
-                                  isImpact direction: Bool? = nil, origin: CopyOrigin = .tree) {
-        resetCopyStatus()
+extension DependencyTreeModel {
+    @MainActor func startCopy(of pod: Pod, strategy: CopyStrategy,
+                                  isShowingDependents direction: Bool? = nil, origin: CopyOrigin = .tree) {
+        resetCopyState()
         isCopying = true
-        copyMode = deepMode
+        copyStrategy = strategy
         copyOrigin = origin
         copyResult = nil
-        currentCopyingCount = 0
-        copyToken = UUID()
+        copiedNodeCount = 0
+        copyRequestID = UUID()
 
         copyTask?.cancel()
         copyProgressTask?.cancel()
 
-        let isImpact = direction ?? isImpact
-        let nameToPodCache = nameToPodCache
-        let token = copyToken
+        let isShowingDependents = direction ?? isShowingDependents
+        let podsByName = podsByName
+        let token = copyRequestID
         let (progressStream, progressContinuation) = AsyncStream<Int>.makeStream()
 
         copyProgressTask = Task { @MainActor [weak self] in
             guard let self else { return }
             for await processedCount in progressStream {
-                guard self.copyToken == token else { return }
-                self.currentCopyingCount = processedCount
+                guard self.copyRequestID == token else { return }
+                self.copiedNodeCount = processedCount
             }
         }
 
@@ -56,9 +56,9 @@ extension TreeData {
             defer { progressContinuation.finish() }
             return Self.copyTree(
                 for: pod,
-                with: deepMode,
-                isImpact: isImpact,
-                nameToPodCache: nameToPodCache,
+                strategy: strategy,
+                isShowingDependents: isShowingDependents,
+                podsByName: podsByName,
                 progress: { progressContinuation.yield($0) }
             )
         }
@@ -66,8 +66,8 @@ extension TreeData {
         Task { @MainActor [weak self] in
             guard let self else { return }
             let result = await task.value
-            guard !Task.isCancelled, self.copyToken == token else { return }
-            self.resetCopyStatus()
+            guard !Task.isCancelled, self.copyRequestID == token else { return }
+            self.resetCopyState()
             self.copyTask = nil
             self.copyProgressTask?.cancel()
             self.copyProgressTask = nil
@@ -75,49 +75,49 @@ extension TreeData {
         }
     }
 
-    @MainActor func resetCopyStatus() {
+    @MainActor func resetCopyState() {
         isCopying = false
-        copyMode = nil
+        copyStrategy = nil
     }
 
-    @MainActor func cancelCurrentCopyTask(reportsCancellation: Bool = true) {
+    @MainActor func cancelCopy(reportsCancellation: Bool = true) {
         copyTask?.cancel()
         copyTask = nil
         copyProgressTask?.cancel()
         copyProgressTask = nil
-        copyToken = UUID()
-        resetCopyStatus()
+        copyRequestID = UUID()
+        resetCopyState()
         if reportsCancellation {
             copyResult = .cancelled
         }
     }
 }
 
-private extension TreeData {
+private extension DependencyTreeModel {
     nonisolated static func copyTree(
         for pod: Pod,
-        with deepMode: CopyingStrategy,
-        isImpact: Bool,
-        nameToPodCache: [String: Pod],
+        strategy: CopyStrategy,
+        isShowingDependents: Bool,
+        podsByName: [String: Pod],
         progress: (@Sendable (Int) -> Void)?
     ) -> CopyResult {
-        var context: CopyContext?
+        var context: TreeExportWriter?
         lazy var defaultErrorMessage = String(format: String(localized: "Failed to create tree of %@"), pod.name)
 
         do {
-            let treeURL = try Utils.cacheFile()
-            let _context = try CopyContext(
-                deepMode: deepMode,
+            let treeURL = try DependencyExportCache.createExportFile()
+            let writer = try TreeExportWriter(
+                strategy: strategy,
                 fileHandle: FileHandle(forWritingTo: treeURL),
                 fileURL: treeURL
             )
-            context = _context
+            context = writer
 
             try Self.iterativeContent(
                 for: pod,
-                isImpact: isImpact,
-                nameToPodCache: nameToPodCache,
-                context: _context,
+                isShowingDependents: isShowingDependents,
+                podsByName: podsByName,
+                context: writer,
                 progress: progress
             )
 
@@ -125,7 +125,7 @@ private extension TreeData {
                 return .cancelled
             }
 
-            try _context.close()
+            try writer.close()
 
             func fileString(at url: URL = treeURL) -> CopyResult {
                 defer {
@@ -138,8 +138,8 @@ private extension TreeData {
                 return .failure(defaultErrorMessage)
             }
 
-            return if deepMode == .recursive {
-                if let size = Utils.size(of: treeURL), size <= 4096 {
+            return if strategy == .recursive {
+                if let size = FileSystemPaths.fileSize(of: treeURL), size <= 4096 {
                     fileString()
                 } else {
                     .file(treeURL)
@@ -161,24 +161,24 @@ private extension TreeData {
         }
     }
 
-    nonisolated static func writeFormatted(names: [String], to context: CopyContext) {
+    nonisolated static func writeFormatted(names: [String], to context: TreeExportWriter) {
         guard let last = names.last else { return }
 
         for name in names.dropLast() {
-            context.write(Constant.newline)
-            context.write(Constant.tConnector)
+            context.write(TreeTextFormat.newline)
+            context.write(TreeTextFormat.tConnector)
             context.write(name)
         }
 
-        context.write(Constant.newline)
-        context.write(Constant.lConnector)
+        context.write(TreeTextFormat.newline)
+        context.write(TreeTextFormat.lConnector)
         context.write(last)
     }
 
-    nonisolated static func lastExistingIndex(in names: [String], nameToPodCache: [String: Pod]) -> Int? {
+    nonisolated static func lastExistingIndex(in names: [String], podsByName: [String: Pod]) -> Int? {
         var index = names.count - 1
         while index >= 0 {
-            if nameToPodCache[names[index]] != nil {
+            if podsByName[names[index]] != nil {
                 return index
             }
             index -= 1
@@ -186,7 +186,7 @@ private extension TreeData {
         return nil
     }
 
-    nonisolated static func write(_ prefixSegments: [Data], to context: CopyContext) {
+    nonisolated static func write(_ prefixSegments: [Data], to context: TreeExportWriter) {
         for segment in prefixSegments {
             context.write(segment)
         }
@@ -196,21 +196,21 @@ private extension TreeData {
         for pod: Pod,
         currentPrefix: Data = .init(),
         nextPrefix: Data = .init(),
-        isImpact: Bool,
-        nameToPodCache: [String: Pod],
-        context: CopyContext,
+        isShowingDependents: Bool,
+        podsByName: [String: Pod],
+        context: TreeExportWriter,
         progress: (@Sendable (Int) -> Void)?
     ) throws(CopyError) {
         guard !Task.isCancelled else { throw .cancelled }
 
-        switch context.deepMode {
+        switch context.strategy {
         case .nameOnly:
             context.write(pod.name)
 
         case .children:
             context.write(pod.name)
 
-            let nexts = pod.nextLevel(isImpact)
+            let nexts = pod.relatedModuleNames(isShowingDependents)
             if !nexts.isEmpty {
                 Self.writeFormatted(names: nexts, to: context)
             }
@@ -218,7 +218,7 @@ private extension TreeData {
         case .recursive:
             context.write(currentPrefix)
             context.write(pod.nameData)
-            context.write(Constant.newline)
+            context.write(TreeTextFormat.newline)
 
             var processed = 1
             var prefixSegments: [Data] = []
@@ -227,10 +227,10 @@ private extension TreeData {
                 prefixSegments.append(nextPrefix)
             }
 
-            let rootNextNames = pod.nextLevel(isImpact)
+            let rootNextNames = pod.relatedModuleNames(isShowingDependents)
             var frames: [RecursiveCopyFrame] = []
             frames.reserveCapacity(64)
-            if let lastExistingIndex = Self.lastExistingIndex(in: rootNextNames, nameToPodCache: nameToPodCache) {
+            if let lastExistingIndex = Self.lastExistingIndex(in: rootNextNames, podsByName: podsByName) {
                 frames.append(.init(
                     names: rootNextNames,
                     nextIndex: 0,
@@ -243,7 +243,7 @@ private extension TreeData {
                 guard !Task.isCancelled else { throw CopyError.cancelled }
 
                 var childIndex = frame.nextIndex
-                while childIndex < frame.names.count, nameToPodCache[frame.names[childIndex]] == nil {
+                while childIndex < frame.names.count, podsByName[frame.names[childIndex]] == nil {
                     childIndex += 1
                 }
 
@@ -258,15 +258,15 @@ private extension TreeData {
                 frames.append(frame)
 
                 let isLast = childIndex == frame.lastExistingIndex
-                let child = nameToPodCache[frame.names[childIndex]]!
+                let child = podsByName[frame.names[childIndex]]!
                 Self.write(prefixSegments, to: context)
-                context.write(isLast ? Constant.lConnector : Constant.tConnector)
+                context.write(isLast ? TreeTextFormat.lConnector : TreeTextFormat.tConnector)
                 context.write(child.nameData)
-                context.write(Constant.newline)
+                context.write(TreeTextFormat.newline)
 
-                let childNextNames = child.nextLevel(isImpact)
-                if let childLastExistingIndex = Self.lastExistingIndex(in: childNextNames, nameToPodCache: nameToPodCache) {
-                    prefixSegments.append(isLast ? Constant.lastPrefix : Constant.middlePrefix)
+                let childNextNames = child.relatedModuleNames(isShowingDependents)
+                if let childLastExistingIndex = Self.lastExistingIndex(in: childNextNames, podsByName: podsByName) {
+                    prefixSegments.append(isLast ? TreeTextFormat.lastPrefix : TreeTextFormat.middlePrefix)
                     frames.append(.init(
                         names: childNextNames,
                         nextIndex: 0,
@@ -279,13 +279,13 @@ private extension TreeData {
                 if processed & 0x3FF == 0 { progress?(processed) }
             }
 
-        case .pruneRecursive:
-            var names = pod.nextLevel(isImpact)
+        case .deduplicated:
+            var names = pod.relatedModuleNames(isShowingDependents)
             var visited = Set(names)
             var index = 0
 
             while index < names.count {
-                let nexts = nameToPodCache[names[index]]?.nextLevel(isImpact) ?? []
+                let nexts = podsByName[names[index]]?.relatedModuleNames(isShowingDependents) ?? []
                 for name in nexts where visited.insert(name).inserted {
                     names.append(name)
                 }

@@ -1,5 +1,5 @@
 //
-//  LockBookmark+.swift
+//  LockBookmark+FileAccess.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2021/6/27.
@@ -9,7 +9,7 @@ import Foundation
 
 extension LockBookmark {
     func resolvedURL(refreshingStaleBookmark: Bool = false) -> URL? {
-        guard let resolved = BookmarkTool.resolve(bookmark) else {
+        guard let resolved = SecurityScopedBookmarks.resolve(bookmark) else {
             return nil
         }
 

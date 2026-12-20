@@ -1,5 +1,5 @@
 //
-//  RelationTreeData.swift
+//  DependencyPathsModel.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2024/10/27.
@@ -10,85 +10,85 @@ import Foundation
 import Observation
 import SwiftUI
 
-enum DisplaySectionGroupType: String, Hashable {
+enum DependencyPathGroup: String, Hashable {
     case all = "All Modules"
-    case successors = "Dependent Modules"
-    case predecessors = "Requiring Modules"
+    case dependencies = "Dependent Modules"
+    case dependents = "Requiring Modules"
 }
 
-struct RelationSummary: Hashable {
+struct DependencyPathSummary: Hashable {
     let nodeCount: Int
     let edgeCount: Int
     let shortestDepth: Int
-    let subgraph: RelationSubgraph
+    let subgraph: DependencySubgraph
 }
 
-struct RelationSubgraph: Hashable {
+struct DependencySubgraph: Hashable {
     let levels: [[String]]
-    let edges: [RelationEdge]
+    let edges: [DependencyEdge]
 }
 
-struct RelationEdge: Hashable {
+struct DependencyEdge: Hashable {
     let from: String
     let to: String
 }
 
-@MainActor @Observable final class RelationTreeData {
+@MainActor @Observable final class DependencyPathsModel {
     nonisolated static let maxPathCount = 20
 
-    @ObservationIgnored private(set) var start: Pod
-    private(set) var selected: Pod?
-    private(set) var isReleationLoading: Bool = false
+    @ObservationIgnored private(set) var startPod: Pod
+    private(set) var selectedPod: Pod?
+    private(set) var isLoadingPaths: Bool = false
     private(set) var isPathSearchLimited: Bool = false
     private(set) var loadsAllPaths: Bool = false
-    private(set) var summary: RelationSummary?
+    private(set) var summary: DependencyPathSummary?
     private(set) var paths: [[String]] = []
 
     @ObservationIgnored private(set) var pods: [Pod]
-    @ObservationIgnored private(set) var associatedPods: [(DisplaySectionGroupType, [Pod])]?
-    @ObservationIgnored private(set) var nameToPodCache: [String: Pod]
-    @ObservationIgnored private(set) var nameToSuccessors: [String: [String]]
+    @ObservationIgnored private(set) var relatedPodGroups: [(DependencyPathGroup, [Pod])]?
+    @ObservationIgnored private(set) var podsByName: [String: Pod]
+    @ObservationIgnored private(set) var dependenciesByName: [String: [String]]
 
-    private(set) var showNames: [(group: DisplaySectionGroupType, [(pod: Pod, indices: Set<String.Index>?)])] = []
+    private(set) var candidateGroups: [(group: DependencyPathGroup, [(pod: Pod, indices: Set<String.Index>?)])] = []
     private(set) var searchSuggestions: [(pod: Pod, indices: Set<String.Index>?)] = []
 
-    @ObservationIgnored var searchKey = "" {
+    @ObservationIgnored var searchQuery = "" {
         didSet {
-            guard searchKey != oldValue else { return }
+            guard searchQuery != oldValue else { return }
 
-            let value = searchKey.trimmingCharacters(in: .whitespacesAndNewlines)
+            let value = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
 
-            if searchKey != value {
-                searchKey = value
+            if searchQuery != value {
+                searchQuery = value
             }
 
-            loadData()
+            refreshCandidates()
             loadSearchSuggestions()
         }
     }
 
-    @ObservationIgnored var associatedOnly = true {
+    @ObservationIgnored var showsRelatedModulesOnly = true {
         didSet {
-            guard associatedOnly != oldValue else { return }
+            guard showsRelatedModulesOnly != oldValue else { return }
 
-            loadData()
+            refreshCandidates()
             loadSearchSuggestions()
         }
     }
 
-    @ObservationIgnored private var task: Task<Void, Never>?
-    @ObservationIgnored private var taskToken: UUID?
-    @ObservationIgnored private var selectedGroup: DisplaySectionGroupType?
+    @ObservationIgnored private var pathLoadTask: Task<Void, Never>?
+    @ObservationIgnored private var pathRequestID: UUID?
+    @ObservationIgnored private var selectedGroup: DependencyPathGroup?
     @ObservationIgnored private var selectedCacheKey: SelectionCacheKey?
-    @ObservationIgnored private var selectedResultCache: [Bool: RelationLoadResult] = [:]
+    @ObservationIgnored private var selectedResultCache: [Bool: PathLoadResult] = [:]
 
     private struct SelectionCacheKey: Hashable {
-        let group: DisplaySectionGroupType
+        let group: DependencyPathGroup
         let podName: String
     }
 
-    private struct RelationLoadResult: Hashable {
-        let summary: RelationSummary?
+    private struct PathLoadResult: Hashable {
+        let summary: DependencyPathSummary?
         let paths: [[String]]
         let isLimited: Bool
     }
@@ -160,15 +160,15 @@ struct RelationEdge: Hashable {
         let path: [String]
     }
 
-    init(start: Pod, pods: [Pod], nameToPodCache: [String: Pod]) {
-        self.start = start
+    init(startPod: Pod, pods: [Pod], podsByName: [String: Pod]) {
+        self.startPod = startPod
         self.pods = pods
-        self.nameToPodCache = nameToPodCache
-        nameToSuccessors = nameToPodCache.reduce(into: [:]) { partialResult, pair in
-            partialResult[pair.key] = pair.value.successors
+        self.podsByName = podsByName
+        dependenciesByName = podsByName.reduce(into: [:]) { partialResult, pair in
+            partialResult[pair.key] = pair.value.dependencies
         }
 
-        loadData()
+        refreshCandidates()
     }
 
     @inline(__always)
@@ -176,7 +176,7 @@ struct RelationEdge: Hashable {
         from startName: String,
         to endName: String,
         graph: [String: [String]]
-    ) throws -> RelationSummary? {
+    ) throws -> DependencyPathSummary? {
         try Task.checkCancellation()
 
         let reverseGraph = graph.reduce(into: [String: [String]]()) { partialResult, item in
@@ -198,7 +198,7 @@ struct RelationEdge: Hashable {
 
         let subgraph = try makeSubgraph(from: startName, relationNodes: relationNodes, graph: graph)
 
-        return RelationSummary(
+        return DependencyPathSummary(
             nodeCount: relationNodes.count,
             edgeCount: subgraph.edges.count,
             shortestDepth: shortestDepth,
@@ -211,11 +211,11 @@ struct RelationEdge: Hashable {
         from startName: String,
         relationNodes: Set<String>,
         graph: [String: [String]]
-    ) throws -> RelationSubgraph {
-        var edges: [RelationEdge] = []
+    ) throws -> DependencySubgraph {
+        var edges: [DependencyEdge] = []
         for node in relationNodes.sorted() {
             for nextNode in graph[node] ?? [] where relationNodes.contains(nextNode) {
-                edges.append(RelationEdge(from: node, to: nextNode))
+                edges.append(DependencyEdge(from: node, to: nextNode))
             }
         }
 
@@ -246,7 +246,7 @@ struct RelationEdge: Hashable {
                 .sorted()
         }
 
-        return RelationSubgraph(levels: levels, edges: edges)
+        return DependencySubgraph(levels: levels, edges: edges)
     }
 
     @inline(__always)
@@ -391,13 +391,13 @@ struct RelationEdge: Hashable {
                         }
                     }
 
-                    var tmp: [Int: [[String]]] = [:]
+                    var pathsByChildIndex: [Int: [[String]]] = [:]
 
                     for try await (index, paths) in taskGroup {
-                        tmp[index] = paths
+                        pathsByChildIndex[index] = paths
                     }
 
-                    return tmp.sorted { $0.key < $1.key }.flatMap(\.value)
+                    return pathsByChildIndex.sorted { $0.key < $1.key }.flatMap(\.value)
                 }
 
                 result += currentResult.map { path + $0 }
@@ -411,8 +411,8 @@ struct RelationEdge: Hashable {
         return result
     }
 
-    func select(_ group: DisplaySectionGroupType, _ pod: Pod) {
-        guard pod.name != start.name, pod != selected else { return }
+    func select(_ group: DependencyPathGroup, _ pod: Pod) {
+        guard pod.name != startPod.name, pod != selectedPod else { return }
         loadsAllPaths = false
         loadPaths(group: group, pod: pod, loadsAllPaths: false, clearsExistingResult: true)
     }
@@ -421,21 +421,21 @@ struct RelationEdge: Hashable {
         guard value != loadsAllPaths else { return }
         loadsAllPaths = value
 
-        guard let selected, let selectedGroup else { return }
+        guard let selectedPod, let selectedGroup else { return }
 
-        loadPaths(group: selectedGroup, pod: selected, loadsAllPaths: value, clearsExistingResult: false)
+        loadPaths(group: selectedGroup, pod: selectedPod, loadsAllPaths: value, clearsExistingResult: false)
     }
 
     private func loadPaths(
-        group: DisplaySectionGroupType,
+        group: DependencyPathGroup,
         pod: Pod,
         loadsAllPaths: Bool,
         clearsExistingResult: Bool
     ) {
-        isReleationLoading = true
+        isLoadingPaths = true
 
-        task?.cancel()
-        selected = pod
+        pathLoadTask?.cancel()
+        selectedPod = pod
         selectedGroup = group
         let cacheKey = SelectionCacheKey(group: group, podName: pod.name)
         if selectedCacheKey != cacheKey {
@@ -446,9 +446,9 @@ struct RelationEdge: Hashable {
             summary = cachedResult.summary
             paths = cachedResult.paths
             isPathSearchLimited = cachedResult.isLimited
-            isReleationLoading = false
-            task = nil
-            taskToken = nil
+            isLoadingPaths = false
+            pathLoadTask = nil
+            pathRequestID = nil
             return
         }
         if clearsExistingResult {
@@ -457,14 +457,14 @@ struct RelationEdge: Hashable {
             isPathSearchLimited = false
         }
         let token = UUID()
-        taskToken = token
-        let startName = start.name
+        pathRequestID = token
+        let startName = startPod.name
         let endName = pod.name
-        let graph = nameToSuccessors
-        task = Task.detached(priority: .userInitiated) { [weak self] in
+        let graph = dependenciesByName
+        pathLoadTask = Task.detached(priority: .userInitiated) { [weak self] in
             do {
                 var result: (paths: [[String]], isLimited: Bool) = ([], false)
-                var summary: RelationSummary?
+                var summary: DependencyPathSummary?
                 switch group {
                 case .all:
                     summary = try Self.summarizeRelation(from: startName, to: endName, graph: graph)
@@ -478,12 +478,12 @@ struct RelationEdge: Hashable {
                             result = try await Self.findPaths(from: endName, to: startName, graph: graph, loadsAllPaths: loadsAllPaths)
                         }
                     }
-                case .successors:
+                case .dependencies:
                     summary = try Self.summarizeRelation(from: startName, to: endName, graph: graph)
                     if summary != nil {
                         result = try await Self.findPaths(from: startName, to: endName, graph: graph, loadsAllPaths: loadsAllPaths)
                     }
-                case .predecessors:
+                case .dependents:
                     summary = try Self.summarizeRelation(from: endName, to: startName, graph: graph)
                     if summary != nil {
                         result = try await Self.findPaths(from: endName, to: startName, graph: graph, loadsAllPaths: loadsAllPaths)
@@ -492,45 +492,45 @@ struct RelationEdge: Hashable {
 
                 try Task.checkCancellation()
                 await MainActor.run {
-                    guard let self, self.taskToken == token, !Task.isCancelled else { return }
+                    guard let self, self.pathRequestID == token, !Task.isCancelled else { return }
                     self.summary = summary
                     self.paths = result.paths
                     self.isPathSearchLimited = result.isLimited
-                    self.selectedResultCache[loadsAllPaths] = RelationLoadResult(
+                    self.selectedResultCache[loadsAllPaths] = PathLoadResult(
                         summary: summary,
                         paths: result.paths,
                         isLimited: result.isLimited
                     )
-                    self.isReleationLoading = false
-                    self.task = nil
-                    self.taskToken = nil
+                    self.isLoadingPaths = false
+                    self.pathLoadTask = nil
+                    self.pathRequestID = nil
                 }
             } catch is CancellationError {
                 await MainActor.run {
-                    guard let self, self.taskToken == token else { return }
-                    self.isReleationLoading = false
-                    self.task = nil
-                    self.taskToken = nil
+                    guard let self, self.pathRequestID == token else { return }
+                    self.isLoadingPaths = false
+                    self.pathLoadTask = nil
+                    self.pathRequestID = nil
                 }
             } catch {
                 await MainActor.run {
-                    guard let self, self.taskToken == token, !Task.isCancelled else { return }
+                    guard let self, self.pathRequestID == token, !Task.isCancelled else { return }
                     self.summary = nil
                     self.paths = []
                     self.isPathSearchLimited = false
-                    self.isReleationLoading = false
-                    self.task = nil
-                    self.taskToken = nil
+                    self.isLoadingPaths = false
+                    self.pathLoadTask = nil
+                    self.pathRequestID = nil
                 }
             }
         }
     }
 
     func cancel() {
-        task?.cancel()
-        task = nil
-        taskToken = nil
-        isReleationLoading = false
+        pathLoadTask?.cancel()
+        pathLoadTask = nil
+        pathRequestID = nil
+        isLoadingPaths = false
         isPathSearchLimited = false
         summary = nil
         selectedResultCache = [:]
@@ -553,63 +553,63 @@ struct RelationEdge: Hashable {
     }
 }
 
-private extension RelationTreeData {
-    /// filter pod with searchKey
-    func loadData() {
-        var tmpShowNodes: [(DisplaySectionGroupType, [Pod])]
-        if associatedOnly {
-            if let associatedPods {
-                tmpShowNodes = associatedPods
+private extension DependencyPathsModel {
+    /// filter pod with searchQuery
+    func refreshCandidates() {
+        var candidatePods: [(DependencyPathGroup, [Pod])]
+        if showsRelatedModulesOnly {
+            if let relatedPodGroups {
+                candidatePods = relatedPodGroups
             } else {
-                func collectAssociatedPods(start: Pod, keyPath: KeyPath<Pod, [String]>) -> [Pod] {
-                    var result = Set(arrayLiteral: start)
-                    var nexts = [start]
+                func collectRelatedPods(startPod: Pod, keyPath: KeyPath<Pod, [String]>) -> [Pod] {
+                    var result = Set(arrayLiteral: startPod)
+                    var frontier = [startPod]
 
-                    while !nexts.isEmpty {
-                        let nextNames = Set(nexts.flatMap { $0[keyPath: keyPath] })
+                    while !frontier.isEmpty {
+                        let nextNames = Set(frontier.flatMap { $0[keyPath: keyPath] })
                             .subtracting(result.map(\.name))
 
                         if nextNames.isEmpty {
                             break
                         } else {
-                            nexts = nextNames.compactMap { nameToPodCache[$0] }
-                            result.formUnion(nexts)
+                            frontier = nextNames.compactMap { podsByName[$0] }
+                            result.formUnion(frontier)
                         }
                     }
 
                     return result.sorted(by: { $0.name < $1.name })
                 }
 
-                tmpShowNodes = [
-                    (.successors, collectAssociatedPods(start: start, keyPath: \.successors)),
-                    (.predecessors, collectAssociatedPods(start: start, keyPath: \.predecessors))
+                candidatePods = [
+                    (.dependencies, collectRelatedPods(startPod: startPod, keyPath: \.dependencies)),
+                    (.dependents, collectRelatedPods(startPod: startPod, keyPath: \.dependents))
                 ]
-                associatedPods = tmpShowNodes
+                relatedPodGroups = candidatePods
             }
         } else {
-            tmpShowNodes = [(.all, pods)]
+            candidatePods = [(.all, pods)]
         }
 
-        if searchKey.isEmpty {
-            showNames = tmpShowNodes.map { group, pods in
+        if searchQuery.isEmpty {
+            candidateGroups = candidatePods.map { group, pods in
                 (group, pods.compactMap { pod -> (Pod, Set<String.Index>?)? in
-                    guard pod.name != start.name else { return nil }
+                    guard pod.name != startPod.name else { return nil }
                     return (pod, nil)
                 })
             }
         } else {
-            let lowercasedSearchKey = searchKey.lowercased()
-            showNames = tmpShowNodes.compactMap { group, pods in
+            let lowercasedQuery = searchQuery.lowercased()
+            candidateGroups = candidatePods.compactMap { group, pods in
                 (group, pods.compactMap { pod in
-                    guard pod.name != start.name else { return nil }
-                    return pod.lowercasedName.fuzzyMatch(lowercasedSearchKey).map { (pod, $0) }
+                    guard pod.name != startPod.name else { return nil }
+                    return pod.lowercasedName.fuzzyMatch(lowercasedQuery).map { (pod, $0) }
                 })
             }
         }
 
-        for group in showNames {
+        for group in candidateGroups {
             for pair in group.1 {
-                if pair.0.name == searchKey {
+                if pair.0.name == searchQuery {
                     select(group.group, pair.pod)
                     return
                 }
@@ -618,16 +618,16 @@ private extension RelationTreeData {
     }
 
     func loadSearchSuggestions() {
-        guard !searchKey.isEmpty else {
+        guard !searchQuery.isEmpty else {
             searchSuggestions = []
             return
         }
 
-        let lowercasedSearchKey = searchKey.lowercased()
-        let searchSuggestions = showNames.map(\.1)
+        let lowercasedQuery = searchQuery.lowercased()
+        let searchSuggestions = candidateGroups.map(\.1)
             .flatMap { $0 }
             .compactMap {
-                if let indices = $0.0.lowercasedName.fuzzyMatch(lowercasedSearchKey) {
+                if let indices = $0.0.lowercasedName.fuzzyMatch(lowercasedQuery) {
                     ($0.0, indices)
                 } else {
                     nil

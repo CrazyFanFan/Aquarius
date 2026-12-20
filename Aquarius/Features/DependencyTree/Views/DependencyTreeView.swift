@@ -1,5 +1,5 @@
 //
-//  TreeContent.swift
+//  DependencyTreeView.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2020/1/5.
@@ -8,16 +8,16 @@
 
 import SwiftUI
 
-struct TreeContent: View {
+struct DependencyTreeView: View {
     @ObservedObject var settings: AppSettings
-    @Bindable var treeData: TreeData
+    @Bindable var treeModel: DependencyTreeModel
 
-    @State private var relationNode: TreeNode?
+    @State private var pathAnalysisNode: TreeNode?
     @State private var navigation: TreeNavigation
 
-    init(settings: AppSettings, treeData: TreeData, initialSelection: Pod? = nil) {
+    init(settings: AppSettings, treeModel: DependencyTreeModel, initialSelection: Pod? = nil) {
         self.settings = settings
-        self.treeData = treeData
+        self.treeModel = treeModel
         _navigation = State(initialValue: TreeNavigation(initialSelection: initialSelection))
     }
 
@@ -30,7 +30,7 @@ struct TreeContent: View {
         }
 #endif
 
-        if treeData.isLockLoadFailed {
+        if treeModel.didFailToLoadLockfile {
             Text("""
             Failed to parse Podfile.lock.
             Check the files for conflicts or other formatting exceptions.
@@ -41,110 +41,110 @@ struct TreeContent: View {
     }
 }
 
-private extension TreeContent {
+private extension DependencyTreeView {
     @MainActor func mainContent() -> some View {
         HSplitView {
-            TreePane(
-                treeData: treeData, useTable: settings.useNewListStyle,
-                ignoresDepth: settings.isIgnoreNodeDeep,
-                navigation: navigation, relationNode: $relationNode
+            DependencyTreePane(
+                treeModel: treeModel, useTable: settings.usesTableLayout,
+                ignoresDepth: settings.ignoresNodeDepth,
+                navigation: navigation, pathAnalysisNode: $pathAnalysisNode
             )
                 .frame(minWidth: 380, idealWidth: 470, maxWidth: .infinity)
 
-            ModuleInspector(treeData: treeData, pod: navigation.selection?.pod,
+            ModuleInspectorView(treeModel: treeModel, pod: navigation.selection?.pod,
                             canGoBack: navigation.canGoBack, onGoBack: {
-                navigation.goBack(rows: treeData.visibleSnapshot.rows,
-                                  pods: treeData.nameToPodCache, useTable: settings.useNewListStyle)
+                navigation.goBack(rows: treeModel.visibleSnapshot.rows,
+                                  pods: treeModel.podsByName, useTable: settings.usesTableLayout)
             }) { pod in
-                navigation.inspect(pod, rows: treeData.visibleSnapshot.rows)
-            } onShowRelation: { node in
-                relationNode = node
+                navigation.inspect(pod, rows: treeModel.visibleSnapshot.rows)
+            } onShowDependencyPaths: { node in
+                pathAnalysisNode = node
             }
             .frame(minWidth: 280, idealWidth: 320, maxWidth: 360)
             .onAppear {
-                navigation.reconcile(rows: treeData.visibleSnapshot.rows, pods: treeData.nameToPodCache)
+                navigation.reconcile(rows: treeModel.visibleSnapshot.rows, pods: treeModel.podsByName)
             }
-            .onChange(of: treeData.visibleSnapshot.rows.first?.id) { _, _ in
-                navigation.reconcile(rows: treeData.visibleSnapshot.rows, pods: treeData.nameToPodCache)
+            .onChange(of: treeModel.visibleSnapshot.rows.first?.id) { _, _ in
+                navigation.reconcile(rows: treeModel.visibleSnapshot.rows, pods: treeModel.podsByName)
             }
-            .onChange(of: treeData.lockFile.url) { _, _ in
+            .onChange(of: treeModel.lockFile.url) { _, _ in
                 navigation.reset()
             }
         }
-        .sheet(isPresented: $treeData.isPodspecViewShow) {
-            PodspecView(podspec: treeData.podspec)
+        .sheet(isPresented: $treeModel.isPodspecPresented) {
+            PodspecView(podspec: treeModel.podspec)
         }
-        .sheet(item: $relationNode) { node in
-            RelationView(
+        .sheet(item: $pathAnalysisNode) { node in
+            DependencyPathsView(
                 pod: node.pod,
-                data: .init(
-                    start: node.pod,
-                    pods: treeData.lock?.pods ?? [],
-                    nameToPodCache: treeData.nameToPodCache
+                model: .init(
+                    startPod: node.pod,
+                    pods: treeModel.activeLockfile?.pods ?? [],
+                    podsByName: treeModel.podsByName
                 )
             )
         }
-        .searchable(text: $treeData.searchKey) {
-            if !treeData.searchSuggestions.isEmpty {
-                ForEach(treeData.searchSuggestions, id: \.self) { node in
-                    NodeViewInfoHelper.name(node).searchCompletion(node.pod.name)
+        .searchable(text: $treeModel.searchQuery) {
+            if !treeModel.searchSuggestions.isEmpty {
+                ForEach(treeModel.searchSuggestions, id: \.self) { node in
+                    ModuleNameView(name: node.pod.name, matchIndices: node.matchIndices).searchCompletion(node.pod.name)
                 }
             }
         }
-        .navigationTitle(treeData.lockFile.url.deletingLastPathComponent().lastPathComponent)
+        .navigationTitle(treeModel.lockFile.url.deletingLastPathComponent().lastPathComponent)
         .navigationSubtitle("Podfile.lock")
         .frame(minHeight: 400, alignment: .center)
     }
 
 }
 
-struct TreePane: View {
+struct DependencyTreePane: View {
     @Environment(\.colorScheme) var colorScheme
-    @Bindable var treeData: TreeData
+    @Bindable var treeModel: DependencyTreeModel
     let useTable: Bool
     let ignoresDepth: Bool
     let navigation: TreeNavigation
-    @Binding var relationNode: TreeNode?
+    @Binding var pathAnalysisNode: TreeNode?
 
     var body: some View {
         VStack(spacing: 0) {
-            blockingTips().animation(.easeInOut, value: treeData.copyResult)
+            blockingTips().animation(.easeInOut, value: treeModel.copyResult)
 
-            PageMenu(treeData: treeData) // Top operation bar
+            DependencyTreeToolbar(treeModel: treeModel) // Top operation bar
 
             Divider()
 
-            TreeListContent(
-                treeData: treeData,
+            DependencyTreeListView(
+                treeModel: treeModel,
                 useTable: useTable,
                 ignoresDepth: ignoresDepth,
                 navigation: navigation,
-                relationNode: $relationNode
+                pathAnalysisNode: $pathAnalysisNode
             )
 
             Divider()
-            TreeStatusBar(total: treeData.visibleSnapshot.rootCount)
+            DependencyTreeStatusBar(total: treeModel.visibleSnapshot.rootCount)
         }
         .overlay(alignment: .top) {
             floatingTips()
                 .padding(.top, 8)
-                .animation(.easeInOut, value: treeData.copyResult)
+                .animation(.easeInOut, value: treeModel.copyResult)
         }
     }
 }
 
-private struct TreeListContent: View {
+private struct DependencyTreeListView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Bindable var treeData: TreeData
+    @Bindable var treeModel: DependencyTreeModel
     let useTable: Bool
     let ignoresDepth: Bool
     let navigation: TreeNavigation
-    @Binding var relationNode: TreeNode?
+    @Binding var pathAnalysisNode: TreeNode?
 
     var body: some View {
-        if treeData.visibleSnapshot.rows.isEmpty, treeData.lock == nil {
+        if treeModel.visibleSnapshot.rows.isEmpty, treeModel.activeLockfile == nil {
             ProgressView("Loading").frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if treeData.visibleSnapshot.rows.isEmpty {
+        } else if treeModel.visibleSnapshot.rows.isEmpty {
             ContentUnavailableView("No Modules", systemImage: "magnifyingglass",
                                    description: Text("Try a different search or display option."))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -159,20 +159,20 @@ private struct TreeListContent: View {
     @MainActor
     @available(macOS 13, *)
     func tableContent() -> some View {
-        let rows = treeData.visibleSnapshot.rows
+        let rows = treeModel.visibleSnapshot.rows
 
         return Table(rows) {
             TableColumn("Nodes") { row in
-                NodeView(row: row, ignoresDepth: ignoresDepth, isSelected: navigation.isSelected(row), onInspect: {
-                    navigation.selectFromTree(row.node.pod, rowID: row.id, rows: treeData.visibleSnapshot.rows)
+                DependencyTreeRowView(row: row, ignoresDepth: ignoresDepth, isSelected: navigation.isSelected(row), onInspect: {
+                    navigation.selectFromTree(row.node.pod, rowID: row.id, rows: treeModel.visibleSnapshot.rows)
                 }) {
                     expand(row.node)
                 }
                 .equatable()
-                .modifier(NodeViewModifier(treeData: treeData, node: row.node, onInspect: {
-                    navigation.selectFromTree($0.pod, rowID: $0.id, rows: treeData.visibleSnapshot.rows)
+                .modifier(DependencyRowActionsModifier(treeModel: treeModel, node: row.node, onInspect: {
+                    navigation.selectFromTree($0.pod, rowID: $0.id, rows: treeModel.visibleSnapshot.rows)
                 }) {
-                    relationNode = $0
+                    pathAnalysisNode = $0
                 })
             }
         }
@@ -182,10 +182,10 @@ private struct TreeListContent: View {
 
     /// Single column
     @MainActor func singleColumn() -> some View {
-        let rows = treeData.visibleSnapshot.rows
+        let rows = treeModel.visibleSnapshot.rows
 
         return VStack(spacing: 0) {
-            TreeColumnHeader()
+            DependencyTreeColumnHeader()
 
             ScrollViewReader { proxy in
                 ScrollView {
@@ -197,16 +197,16 @@ private struct TreeListContent: View {
                         pinnedViews: []
                     ) {
                         ForEach(rows) { row in
-                            NodeView(row: row, ignoresDepth: ignoresDepth, isSelected: navigation.isSelected(row), onInspect: {
-                                navigation.selectFromTree(row.node.pod, rowID: row.id, rows: treeData.visibleSnapshot.rows)
+                            DependencyTreeRowView(row: row, ignoresDepth: ignoresDepth, isSelected: navigation.isSelected(row), onInspect: {
+                                navigation.selectFromTree(row.node.pod, rowID: row.id, rows: treeModel.visibleSnapshot.rows)
                             }) {
                                 expand(row.node)
                             }
                                 .equatable()
-                                .modifier(NodeViewModifier(treeData: treeData, node: row.node, onInspect: {
-                                    navigation.selectFromTree($0.pod, rowID: $0.id, rows: treeData.visibleSnapshot.rows)
+                                .modifier(DependencyRowActionsModifier(treeModel: treeModel, node: row.node, onInspect: {
+                                    navigation.selectFromTree($0.pod, rowID: $0.id, rows: treeModel.visibleSnapshot.rows)
                                 }) {
-                                    relationNode = $0
+                                    pathAnalysisNode = $0
                                 })
                                 .id(row.id)
                         }
@@ -228,16 +228,16 @@ private struct TreeListContent: View {
 
     private func expand(_ node: TreeNode) {
         withAnimation(.easeInOut(duration: 0.16)) {
-            treeData.onSelected(node: node)
+            treeModel.toggleExpansion(node: node)
         }
     }
 }
 
-private struct TreeColumnHeader: View {
+private struct DependencyTreeColumnHeader: View {
     var body: some View {
         HStack {
             Text("Nodes")
-                .padding(.leading, NodeTreeGuides.disclosureWidth + NodeTreeGuides.contentSpacing)
+                .padding(.leading, DependencyTreeGuidesView.disclosureWidth + DependencyTreeGuidesView.contentSpacing)
             Spacer()
         }
         .font(.caption)
@@ -248,7 +248,7 @@ private struct TreeColumnHeader: View {
     }
 }
 
-private struct TreeStatusBar: View {
+private struct DependencyTreeStatusBar: View {
     let total: Int
 
     var body: some View {
@@ -266,5 +266,5 @@ private struct TreeStatusBar: View {
 }
 
 #Preview {
-    TreeContent(settings: .shared, treeData: .init(lockFile: .preview))
+    DependencyTreeView(settings: .shared, treeModel: .init(lockFile: .preview))
 }

@@ -1,5 +1,5 @@
 //
-//  DataReader.swift
+//  PodfileLockReader.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2019/11/29.
@@ -10,14 +10,14 @@ import Foundation
 import Yams
 
 // 可以用系统组件，先只给一层数据
-final class DataReader {
-    private var file: LockFileInfo
+final class PodfileLockReader {
+    private var file: LockfileLocation
 
-    init(file: LockFileInfo) {
+    init(file: LockfileLocation) {
         self.file = file
     }
 
-    func readData() -> (lock: PodfileLock, noSubspeciesLock: PodfileLock)? {
+    func readLockfiles() -> (fullLockfile: PodfileLock, lockfileWithoutSubspecs: PodfileLock)? {
         guard file.url.startAccessingSecurityScopedResource() else { return nil }
 
         defer {
@@ -50,7 +50,7 @@ final class DataReader {
 //        }
 //
         if let specRepos = yaml[PodfileLockRootKey.specRepos.rawValue] as? [String: [String]] {
-            lock.specRepos = specRepos.map { SpecRepo(repo: $0, pods: $1) }
+            lock.specRepos = specRepos.map { SpecRepository(urlString: $0, pods: $1) }
         }
 
         if let externalSources = yaml[PodfileLockRootKey.externalSources.rawValue] as? [String: [String: String]] {
@@ -61,14 +61,14 @@ final class DataReader {
             lock.checkoutOptions = checkoutOptions
         }
 
-        // TODO: more info
+        // TODO: more versionInfo
 
-        return (lock, noSubspeciesLock(from: lock))
+        return (lock, mergingSubspecs(in: lock))
     }
 
     @discardableResult
     private func readPods(from pods: [Any], with lock: inout PodfileLock) -> Bool {
-        var predecessors = [String: [String]]()
+        var dependents = [String: [String]]()
         var parsedPods: [Pod] = []
         parsedPods.reserveCapacity(pods.count)
 
@@ -78,10 +78,10 @@ final class DataReader {
             } else if let map = content as? [String: [String]] {
                 if let pod = Pod(map: map) {
                     parsedPods.append(pod)
-                    pod.successors.forEach { name in
-                        var content = predecessors[name] ?? []
+                    pod.dependencies.forEach { name in
+                        var content = dependents[name] ?? []
                         content.append(pod.name)
-                        predecessors[name] = content
+                        dependents[name] = content
                     }
                 }
             } else {
@@ -90,8 +90,8 @@ final class DataReader {
         }
 
         lock.pods = parsedPods.map { pod in
-            if let predecessors = predecessors[pod.name] {
-                Pod(name: pod.name, info: pod.info, successors: pod.successors, predecessors: predecessors)
+            if let dependents = dependents[pod.name] {
+                Pod(name: pod.name, versionInfo: pod.versionInfo, dependencies: pod.dependencies, dependents: dependents)
             } else {
                 pod
             }
@@ -100,7 +100,7 @@ final class DataReader {
         return true
     }
 
-    private func noSubspeciesLock(from lock: PodfileLock) -> PodfileLock {
+    private func mergingSubspecs(in lock: PodfileLock) -> PodfileLock {
         func rootName(of name: String, splitIndex: String.Index? = nil) -> String {
             if let index = splitIndex ?? name.firstIndex(of: "/") {
                 return String(name[..<index])
@@ -109,24 +109,24 @@ final class DataReader {
         }
 
         struct PodAggregate {
-            var info: Pod.Info?
+            var versionInfo: Pod.VersionInfo?
             var hasRootInfo = false
-            var successors: [String] = []
-            var predecessors: [String] = []
+            var dependencies: [String] = []
+            var dependents: [String] = []
         }
 
         let aggregates = lock.pods.reduce(into: [String: PodAggregate]()) { partialResult, pod in
             let name = rootName(of: pod.name)
             let isRootPod = name == pod.name
-            var aggregate = partialResult[name] ?? PodAggregate(info: pod.info)
+            var aggregate = partialResult[name] ?? PodAggregate(versionInfo: pod.versionInfo)
 
-            if isRootPod || (!aggregate.hasRootInfo && aggregate.info == nil) {
-                aggregate.info = pod.info
+            if isRootPod || (!aggregate.hasRootInfo && aggregate.versionInfo == nil) {
+                aggregate.versionInfo = pod.versionInfo
                 aggregate.hasRootInfo = isRootPod
             }
 
-            aggregate.successors.append(contentsOf: pod.successors)
-            aggregate.predecessors.append(contentsOf: pod.predecessors)
+            aggregate.dependencies.append(contentsOf: pod.dependencies)
+            aggregate.dependents.append(contentsOf: pod.dependents)
             partialResult[name] = aggregate
         }
 
@@ -139,9 +139,9 @@ final class DataReader {
         let pods = aggregates.map { name, aggregate in
             Pod(
                 name: name,
-                info: aggregate.info,
-                successors: removeDuplicates(aggregate.successors, podName: name),
-                predecessors: removeDuplicates(aggregate.predecessors, podName: name)
+                versionInfo: aggregate.versionInfo,
+                dependencies: removeDuplicates(aggregate.dependencies, podName: name),
+                dependents: removeDuplicates(aggregate.dependents, podName: name)
             )
         }
         .sorted(by: { $0.name < $1.name })

@@ -1,5 +1,5 @@
 //
-//  Utils.swift
+//  DependencyExportCache.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2022/8/7.
@@ -8,7 +8,7 @@
 import Cocoa
 import Foundation
 
-enum Utils {
+enum DependencyExportCache {
     static var fileManager: FileManager { .default }
 
     private static var systemCacheDirectory: URL { cacheDirectory(in: fileManager.temporaryDirectory) }
@@ -16,8 +16,8 @@ enum Utils {
         fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first.map { cacheDirectory(in: $0) }
     }
 
-    private static func rootCacheDir() -> URL {
-        switch AppSettings.shared.locationOfCacheFile {
+    private static func selectedDirectory() -> URL {
+        switch AppSettings.shared.exportCacheLocation {
         case .system: systemCacheDirectory
         case .application: applicationCacheDirectory ?? systemCacheDirectory
         }
@@ -43,7 +43,7 @@ enum Utils {
         }
     }
 
-    @discardableResult static func clear() -> Bool {
+    @discardableResult static func clearGeneratedExports() -> Bool {
         var succeeded = true
         for directory in [systemCacheDirectory, applicationCacheDirectory].compactMap({ $0 }) {
             do { try clearCache(in: directory) }
@@ -58,54 +58,23 @@ enum Utils {
             throw CocoaError(.fileWriteNoPermission)
         }
     }
-    @discardableResult static func openTheCacheDirectory() -> Bool {
-        do { try prepareCacheDirectory(rootCacheDir()) }
+    @discardableResult static func revealDirectory() -> Bool {
+        do { try prepareCacheDirectory(selectedDirectory()) }
         catch { return false }
-        return NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: rootCacheDir().path)
+        return NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: selectedDirectory().path)
     }
 
-    static func cacheFile() throws -> URL {
-        let cacheDir = rootCacheDir()
-        try prepareCacheDirectory(cacheDir)
+    static func createExportFile() throws -> URL {
+        let directory = selectedDirectory()
+        try prepareCacheDirectory(directory)
 
-        let tmp = cacheDir.appendingPathComponent(UUID().uuidString + ".tree.txt")
+        let fileURL = directory.appendingPathComponent(UUID().uuidString + ".tree.txt")
 
-        if !fileManager.fileExists(atPath: tmp.path) {
-            fileManager.createFile(atPath: tmp.path, contents: nil)
+        if !fileManager.fileExists(atPath: fileURL.path) {
+            fileManager.createFile(atPath: fileURL.path, contents: nil)
         }
 
-        return tmp
+        return fileURL
     }
 
-    static func size(of fileURL: URL) -> UInt64? {
-        do {
-            let attr = try fileManager.attributesOfItem(atPath: fileURL.path)
-            var fileSize = attr[FileAttributeKey.size] as? UInt64
-
-            if fileSize == nil {
-                let dict = attr as NSDictionary
-                fileSize = dict.fileSize()
-            }
-
-            return fileSize
-        } catch {
-            return nil
-        }
-    }
-
-    static var userHome: URL { .init(fileURLWithPath: userHomePath, isDirectory: true) }
-
-    static var userHomePath: String {
-        let pwd = getpwuid(getuid())
-
-        if let home = pwd?.pointee.pw_dir {
-            return FileManager.default.string(withFileSystemRepresentation: home, length: Int(strlen(home)))
-        }
-
-        return FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Desktop")
-            .resolvingSymlinksInPath()
-            .deletingLastPathComponent()
-            .path
-    }
 }

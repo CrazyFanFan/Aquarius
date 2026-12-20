@@ -1,21 +1,21 @@
 import Foundation
 
-@MainActor final class TreeDataStore: ObservableObject {
-    static let shared = TreeDataStore()
+@MainActor final class DependencyTreeStore: ObservableObject {
+    static let shared = DependencyTreeStore()
 
-    private let cache: NSCache<LockBookmark, TreeData> = .init()
+    private let cache: NSCache<LockBookmark, DependencyTreeModel> = .init()
 
     private init() {}
 
-    func data(for lock: LockBookmark) -> TreeData? {
-        if let data = cache.object(forKey: lock), data.lock != nil {
-            return data
+    func model(for bookmark: LockBookmark) -> DependencyTreeModel? {
+        if let model = cache.object(forKey: bookmark), model.activeLockfile != nil {
+            return model
         }
 
-        if let url = lock.url {
-            let data = TreeData(lockFile: LockFileInfo(url: url))
-            cache.setObject(data, forKey: lock)
-            return data
+        if let url = bookmark.url {
+            let model = DependencyTreeModel(lockFile: LockfileLocation(url: url))
+            cache.setObject(model, forKey: bookmark)
+            return model
         }
 
         return nil

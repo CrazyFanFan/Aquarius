@@ -1,5 +1,5 @@
 //
-//  ContentView.swift
+//  AppRootView.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2021/6/27.
@@ -8,20 +8,20 @@
 import CoreData
 import SwiftUI
 
-struct ContentView: View {
+struct AppRootView: View {
     @ObservedObject private var session = AppSession.shared
     @ObservedObject private var settings = AppSettings.shared
-    private let store = TreeDataStore.shared
-    @State private var selectedData: TreeData?
+    private let store = DependencyTreeStore.shared
+    @State private var selectedTreeModel: DependencyTreeModel?
 
     var body: some View {
         ZStack {
             NavigationSplitView {
-                Sidebar(settings: settings, session: session)
+                FileSidebarView(settings: settings, session: session)
             } detail: {
-                if let data = selectedData {
-                    TreeContent(settings: settings, treeData: data)
-                        .id(ObjectIdentifier(data))
+                if let model = selectedTreeModel {
+                    DependencyTreeView(settings: settings, treeModel: model)
+                        .id(ObjectIdentifier(model))
                 } else {
                     ContentUnavailableView(
                         "Select a Podfile.lock",
@@ -37,20 +37,20 @@ struct ContentView: View {
                     .scaleEffect(x: 1.5, y: 1.5, anchor: .center)
             }
         }
-        .modifier(DropModifier(session: session))
+        .modifier(LockfileDropModifier(session: session))
         .task(id: session.selection?.persistentModelID) {
             guard let selection = session.selection else {
-                selectedData = nil
+                selectedTreeModel = nil
                 return
             }
             selection.refreshBookmarkIfNeeded()
-            selectedData = store.data(for: selection)
+            selectedTreeModel = store.model(for: selection)
         }
     }
 }
 
 #Preview {
-    ContentView()
+    AppRootView()
     // TODO: CoreData 迁移到 SwiftData 的代码，未来某一天应该删除
         .environment(\.managedObjectContext, PersistenceController.shared.container.viewContext)
         .modelContainer(for: LockBookmark.self)

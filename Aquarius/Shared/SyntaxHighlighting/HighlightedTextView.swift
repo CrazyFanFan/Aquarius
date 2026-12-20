@@ -91,7 +91,7 @@ struct HighlightedTextView: NSViewRepresentable {
         let didUpdateSearch = context.coordinator.searchText != searchText
         let didNavigate = context.coordinator.searchNavigationToken != searchNavigationToken
         if didUpdateContent || didUpdateSearch || didNavigate {
-            applySearch(
+            filterNodes(
                 in: textView,
                 coordinator: context.coordinator,
                 rebuildMatches: didUpdateContent || didUpdateSearch,
@@ -310,7 +310,7 @@ private extension HighlightedTextView {
         NSColor.systemOrange.withAlphaComponent(0.45)
     }
 
-    func applySearch(in textView: NSTextView, coordinator: Coordinator,
+    func filterNodes(in textView: NSTextView, coordinator: Coordinator,
                      rebuildMatches: Bool, navigates: Bool, direction: Int) {
         guard let layout = textView.layoutManager else { return }
         let oldRange = coordinator.matchRanges.indices.contains(coordinator.selectedMatchIndex)

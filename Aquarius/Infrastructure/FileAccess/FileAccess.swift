@@ -1,5 +1,5 @@
 //
-//  DiskAccessHelper.swift
+//  FileAccess.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2023/5/7.
@@ -8,7 +8,7 @@
 import AppKit
 import Foundation
 
-enum DiskAccessHelper {
+enum FileAccess {
     @MainActor static func requireReadAccess(
         of url: URL,
         directoryURL: URL? = nil,

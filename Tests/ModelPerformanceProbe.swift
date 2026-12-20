@@ -5,7 +5,7 @@ import Observation
 @testable import Aquarius
 
 @main enum ModelPerformanceProbe {
-    @MainActor static func change(_ model: TreeData, _ action: () -> Void) throws {
+    @MainActor static func change(_ model: DependencyTreeModel, _ action: () -> Void) throws {
         let signal = DispatchSemaphore(value: 0)
         withObservationTracking { _ = model.visibleSnapshot } onChange: {
             signal.signal()
@@ -30,42 +30,42 @@ import Observation
         let mode = CommandLine.arguments.last ?? "search"
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let settings = AppSettings.shared
-        let old = settings.isSubspeciesShow
-        settings.isSubspeciesShow = false
-        defer { settings.isSubspeciesShow = old }
-        let model = TreeData(lockFile: .init(url: root.appendingPathComponent("Aquarius/Resources/TestData/Podfile.lock")))
-        try change(model) { model.detailMode = .successors }
-        precondition(!model.nodes.isEmpty && !model.isLockLoadFailed)
+        let old = settings.showsSubspecs
+        settings.showsSubspecs = false
+        defer { settings.showsSubspecs = old }
+        let model = DependencyTreeModel(lockFile: .init(url: root.appendingPathComponent("Aquarius/Resources/TestData/Podfile.lock")))
+        try change(model) { model.browsingDirection = .dependencies }
+        precondition(!model.nodes.isEmpty && !model.didFailToLoadLockfile)
         let original = model.visibleSnapshot
-        let expandable = model.nodes.first { $0.hasMore(isImpact: false) }!
+        let expandable = model.nodes.first { $0.hasRelatedModules(isShowingDependents: false) }!
         let identity = expandable.id
-        model.onSelected(node: expandable)
+        model.toggleExpansion(node: expandable)
         precondition(model.visibleSnapshot.rows.first { $0.id == identity }!.isExpanded)
-        model.onSelected(node: expandable)
+        model.toggleExpansion(node: expandable)
         precondition(original == model.visibleSnapshot)
 
         var results: [[String: Any]] = []
         for variant in ["control", "stress"] {
             if variant == "stress" {
-                for node in model.nodes where node.hasMore(isImpact: false) { model.onSelected(node: node) }
+                for node in model.nodes where node.hasRelatedModules(isShowingDependents: false) { model.toggleExpansion(node: node) }
             }
             let before = allocatedBytes()
             if mode == "sort" {
-                try change(model) { model.orderRule = variant == "control" ? .alphabeticalDescending : .alphabeticalAscending }
+                try change(model) { model.sortOrder = variant == "control" ? .alphabeticalDescending : .alphabeticalAscending }
             } else {
-                try change(model) { model.searchKey = variant == "control" ? "CTest" : "Test" }
+                try change(model) { model.searchQuery = variant == "control" ? "CTest" : "Test" }
             }
             let allocated = max(0, allocatedBytes() - before)
             let rows = model.visibleSnapshot.rows
             let roots = model.visibleSnapshot.rootCount
-            let bound = 512 * 1024 + rows.count * MemoryLayout<NodeTreeRow>.stride * 4 + roots * 1024
+            let bound = 512 * 1024 + rows.count * MemoryLayout<DependencyTreeRow>.stride * 4 + roots * 1024
             precondition(allocated <= bound)
-            precondition(rows.count == model.showNodes.count)
-            precondition(roots == model.showNodes.filter { $0.deep == 0 }.count)
-            let expected = model.showNodes.map { String(repeating: "\t", count: $0.deep) + $0.pod.name }.joined(separator: "\n")
-            let data = try VisibleNodesText.data(for: model.showNodes.map(VisibleNodesText.Line.init(node:)))
+            precondition(rows.count == model.visibleNodes.count)
+            precondition(roots == model.visibleNodes.filter { $0.depth == 0 }.count)
+            let expected = model.visibleNodes.map { String(repeating: "\t", count: $0.depth) + $0.pod.name }.joined(separator: "\n")
+            let data = try VisibleNodesText.data(for: model.visibleNodes.map(VisibleNodesText.Line.init(node:)))
             precondition(data == Data(expected.utf8))
-            let repeated = try VisibleNodesText.data(for: model.showNodes.map(VisibleNodesText.Line.init(node:)))
+            let repeated = try VisibleNodesText.data(for: model.visibleNodes.map(VisibleNodesText.Line.init(node:)))
             precondition(data == repeated)
             results.append(["variant": variant, "demand": rows.count, "sizing": roots, "observed": allocated, "bound": bound])
         }

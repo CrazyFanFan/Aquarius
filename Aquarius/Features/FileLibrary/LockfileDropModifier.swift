@@ -1,5 +1,5 @@
 //
-//  DropModifier.swift
+//  LockfileDropModifier.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2022/10/23.
@@ -9,28 +9,28 @@ import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 
-struct DropModifier: ViewModifier {
-    @Environment(\.modelContext) private var swiftDataViewContext
+struct LockfileDropModifier: ViewModifier {
+    @Environment(\.modelContext) private var modelContext
 
     @Query(sort: \LockBookmark.timestamp, order: .forward)
-    private var items: [LockBookmark]
+    private var bookmarks: [LockBookmark]
 
     @ObservedObject var session: AppSession
     @State private var isTargeted: Bool = false
     @State private var errorMessage: String?
 
-    private static let supportType = UTType.fileURL
+    private static let supportedContentType = UTType.fileURL
 
     func body(content: Self.Content) -> some View {
         content
-        .onOpenURL { addItem(with: $0) }
+        .onOpenURL { openLockfile(at: $0) }
         .onDrop(
-            of: session.isLoading ? [] : [Self.supportType],
+            of: session.isLoading ? [] : [Self.supportedContentType],
             isTargeted: $isTargeted
         ) {
-            loadPath(from: $0)
+            loadDroppedFile(from: $0)
         }
-        .alert("Unable to Open File", isPresented: errorPresented) {
+        .alert("Unable to Open File", isPresented: isErrorPresented) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(errorMessage ?? "")
@@ -38,8 +38,8 @@ struct DropModifier: ViewModifier {
     }
 }
 
-private extension DropModifier {
-    var errorPresented: Binding<Bool> {
+private extension LockfileDropModifier {
+    var isErrorPresented: Binding<Bool> {
         Binding(
             get: { errorMessage != nil },
             set: { isPresented in
@@ -50,19 +50,19 @@ private extension DropModifier {
         )
     }
 
-    func addItem(with url: URL) {
+    func openLockfile(at url: URL) {
         guard url.lastPathComponent == "Podfile.lock" else {
             errorMessage = String(localized: "Please open a Podfile.lock file.")
             return
         }
 
         withAnimation {
-            if let existingItem = items.first(where: { $0.url?.absoluteString == url.absoluteString }) {
+            if let existingItem = bookmarks.first(where: { $0.url?.absoluteString == url.absoluteString }) {
                 session.selection = existingItem
                 return
             }
 
-            guard let bookmark = BookmarkTool.bookmark(for: url) else {
+            guard let bookmark = SecurityScopedBookmarks.bookmark(for: url) else {
                 errorMessage = String(localized: "Aquarius could not get permission to access this file.")
                 return
             }
@@ -75,26 +75,26 @@ private extension DropModifier {
                     .components(separatedBy: "/")
                     .suffix(2)
                     .joined(separator: "/"),
-                previous: items.last?.id,
+                previous: bookmarks.last?.id,
                 timestamp: Date()
             )
 
-            items.last?.next = newItem.id
+            bookmarks.last?.next = newItem.id
 
-            swiftDataViewContext.insert(newItem)
+            modelContext.insert(newItem)
             session.selection = newItem
         }
     }
 }
 
-private extension DropModifier {
-    private func loadPath(from items: [NSItemProvider]) -> Bool {
-        guard let item = items.first(where: { $0.canLoadObject(ofClass: URL.self) }) else {
+private extension LockfileDropModifier {
+    private func loadDroppedFile(from providers: [NSItemProvider]) -> Bool {
+        guard let item = providers.first(where: { $0.canLoadObject(ofClass: URL.self) }) else {
             errorMessage = String(localized: "The dropped item is not a file URL.")
             return false
         }
 
-        item.loadItem(forTypeIdentifier: Self.supportType.identifier, options: nil) { data, error in
+        item.loadItem(forTypeIdentifier: Self.supportedContentType.identifier, options: nil) { data, error in
             if let error {
                 Task { @MainActor in
                     errorMessage = error.localizedDescription
@@ -113,24 +113,17 @@ private extension DropModifier {
                   }
 
             Task { @MainActor in
-                addItem(with: url)
+                openLockfile(at: url)
             }
         }
         return true
     }
 }
 
-struct DropModifier_Previews: PreviewProvider {
-    static var previews: some View {
-        EmptyView()
-            .frame(width: 100, height: 100)
-            .modifier(DropModifier(session: .shared))
-    }
-}
 
 #Preview {
     EmptyView()
         .frame(width: 100, height: 100)
         .background(Color.red.opacity(0.1))
-        .modifier(DropModifier(session: .shared))
+        .modifier(LockfileDropModifier(session: .shared))
 }

@@ -12,7 +12,7 @@ enum VisibleNodesText {
         }
 
         init(node: TreeNode) {
-            self.init(depth: node.deep, name: node.pod.nameData)
+            self.init(depth: node.depth, name: node.pod.nameData)
         }
     }
 

@@ -55,7 +55,7 @@ class PerformanceChecks(unittest.TestCase):
         if item is None:
             return
         identifier, path = item["id"], item["file"]
-        if path.endswith("TreeData.swift"):
+        if path.endswith("DependencyTreeModel.swift"):
             product = APP_BUILD / "Build/Products/Debug"
             executable = ARTIFACT / "model-probe"
             command(["xcrun", "swiftc", "-parse-as-library", "-swift-version", "6", "-I", str(product),
@@ -73,7 +73,7 @@ class PerformanceChecks(unittest.TestCase):
                 row = json.loads(command([str(probe), "new", str(count)]).splitlines()[-1])
                 self.assertLessEqual(row["encoder_live_allocated_bytes"], 1024 * 1024)
                 event(identifier, variant, "Tests/run-performance-checks.py/PerformanceChecks/test_current_allocation", row["output_bytes"], 128 * 1024, row["encoder_live_allocated_bytes"])
-        elif path.endswith("TreePresentation.swift"):
+        elif path.endswith("DependencyTreeSnapshot.swift"):
             probe = ROOT / ".build/debug/AquariusPerformanceProbe"
             for variant in ["control", "stress"]:
                 row = json.loads(command([str(probe), f"snapshot-{variant}", "32"]).splitlines()[-1])

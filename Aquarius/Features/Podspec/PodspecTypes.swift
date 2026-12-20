@@ -1,5 +1,5 @@
 //
-//  TreeData.Podspec.Model.swift
+//  PodspecTypes.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2023/5/7.
@@ -7,23 +7,7 @@
 
 import Foundation
 
-extension String {
-    func prettied() -> String {
-        if let stringData = data(using: .utf8),
-           let json = try? JSONSerialization.jsonObject(with: stringData, options: []),
-           let data = try? JSONSerialization.data(
-               withJSONObject: json,
-               options: [.prettyPrinted, .withoutEscapingSlashes]
-           ),
-           let newString = String(data: data, encoding: .utf8) {
-            return newString
-        }
-
-        return self
-    }
-}
-
-extension TreeData {
+extension DependencyTreeModel {
     enum PodspecContent {
         case content(String)
         case error(String)
@@ -35,18 +19,18 @@ extension TreeData {
         var content: PodspecContent
         var accessURL: URL?
 
-        init(url: URL, content: String? = nil, accessURL: URL? = nil, requireAccessing: Bool = false) {
+        init(url: URL, content: String? = nil, accessURL: URL? = nil, requiresSecurityScopedAccess: Bool = false) {
             func urlContent(of url: URL, accessURL: URL?) -> PodspecContent {
                 do {
                     let scopedURL = accessURL ?? url
-                    let isAcccessing = requireAccessing && scopedURL.startAccessingSecurityScopedResource()
+                    let isAccessing = requiresSecurityScopedAccess && scopedURL.startAccessingSecurityScopedResource()
                     defer {
-                        if isAcccessing {
+                        if isAccessing {
                             scopedURL.stopAccessingSecurityScopedResource()
                         }
                     }
 
-                    guard !requireAccessing || isAcccessing else {
+                    guard !requiresSecurityScopedAccess || isAccessing else {
                         return .permissionRequired(NSLocalizedString("""
                         Failed to load podspec contents.
                         Aquarius does not have permission to read this podspec file. \
@@ -54,7 +38,7 @@ extension TreeData {
                         """, comment: ""))
                     }
 
-                    return try .content(String(contentsOf: url).prettied())
+                    return try .content(String(contentsOf: url).prettyPrintedJSON())
                 } catch {
                     print(error)
                     return .error(NSLocalizedString("Failed to load podspec contents.", comment: ""))
@@ -72,12 +56,12 @@ extension TreeData {
         }
 
         func reloaded(with accessURL: URL? = nil) -> PodspecFile {
-            PodspecFile(url: url, accessURL: accessURL ?? self.accessURL, requireAccessing: true)
+            PodspecFile(url: url, accessURL: accessURL ?? self.accessURL, requiresSecurityScopedAccess: true)
         }
     }
 
-    struct RepoSpec {
-        var repoGitString: String
+    struct RepositoryPodspec {
+        var repositoryURLString: String
         var podspecFile: PodspecFile
     }
 
@@ -89,21 +73,21 @@ extension TreeData {
         case autoCommit(String)
     }
 
-    struct GitSpec {
-        var gitURLString: String
+    struct GitPodspec {
+        var repositoryURLString: String
         var revision: GitRevision
     }
 
     enum PodspecInfo {
-        case repo(RepoSpec)
+        case repo(RepositoryPodspec)
         case local(PodspecFile)
-        case git(GitSpec)
+        case git(GitPodspec)
     }
 }
 
-extension TreeData.PodspecContent: Sendable {}
-extension TreeData.PodspecFile: Sendable {}
-extension TreeData.RepoSpec: Sendable {}
-extension TreeData.GitRevision: Sendable {}
-extension TreeData.GitSpec: Sendable {}
-extension TreeData.PodspecInfo: Sendable {}
+extension DependencyTreeModel.PodspecContent: Sendable {}
+extension DependencyTreeModel.PodspecFile: Sendable {}
+extension DependencyTreeModel.RepositoryPodspec: Sendable {}
+extension DependencyTreeModel.GitRevision: Sendable {}
+extension DependencyTreeModel.GitPodspec: Sendable {}
+extension DependencyTreeModel.PodspecInfo: Sendable {}

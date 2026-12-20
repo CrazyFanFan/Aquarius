@@ -1,5 +1,5 @@
 //
-//  PageMenu.swift
+//  DependencyTreeToolbar.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2022/10/23.
@@ -7,19 +7,19 @@
 
 import SwiftUI
 
-struct PageMenu: View {
-    @Bindable var treeData: TreeData
+struct DependencyTreeToolbar: View {
+    @Bindable var treeModel: DependencyTreeModel
     @State private var copier = VisibleNodesCopier()
 
     var body: some View {
         VStack(spacing: 0) {
-            if treeData.isCopying, treeData.copyOrigin == .tree {
+            if treeModel.isCopying, treeModel.copyOrigin == .tree {
                 copyProgress()
             }
 
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
-                    TreeModePicker(detailMode: $treeData.detailMode)
+                    DependencyDirectionPicker(browsingDirection: $treeModel.browsingDirection)
                     Spacer(minLength: 8)
                     HStack(spacing: 12) {
                         displayControls()
@@ -30,7 +30,7 @@ struct PageMenu: View {
 
                 VStack(spacing: 10) {
                     HStack {
-                        TreeModePicker(detailMode: $treeData.detailMode)
+                        DependencyDirectionPicker(browsingDirection: $treeModel.browsingDirection)
                         Spacer()
                         copyAllButton()
                     }
@@ -47,21 +47,21 @@ struct PageMenu: View {
     }
 }
 
-private extension PageMenu {
+private extension DependencyTreeToolbar {
     func displayControls() -> some View {
         TreeDisplayControls(
-            orderRule: $treeData.orderRule,
-            isSubspeciesShow: $treeData.isSubspeciesShow
+            sortOrder: $treeModel.sortOrder,
+            showsSubspecs: $treeModel.showsSubspecs
         )
     }
 
     func copyAllButton() -> some View {
-        let model = treeData
+        let model = treeModel
         return Button { [weak model] in
             guard let model else { return }
-            model.cancelCurrentCopyTask(reportsCancellation: false)
+            model.cancelCopy(reportsCancellation: false)
             model.copyResult = nil
-            copier.copy(nodes: model.showNodes, onSuccess: { [weak model] in
+            copier.copy(nodes: model.visibleNodes, onSuccess: { [weak model] in
                 model?.copyOrigin = .tree
                 model?.copyResult = .copied
             }, onFailure: { [weak model] in
@@ -83,13 +83,13 @@ private extension PageMenu {
 
             Spacer()
 
-            Text("\(treeData.currentCopyingCount)")
+            Text("\(treeModel.copiedNodeCount)")
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
 
             Button {
                 withAnimation {
-                    treeData.cancelCurrentCopyTask()
+                    treeModel.cancelCopy()
                 }
             } label: {
                 Image(systemName: "xmark.circle.fill")
@@ -104,12 +104,12 @@ private extension PageMenu {
     }
 }
 
-private struct TreeModePicker: View {
-    @Binding var detailMode: DetailMode
+private struct DependencyDirectionPicker: View {
+    @Binding var browsingDirection: DependencyDirection
 
     var body: some View {
-        Picker("Model:", selection: $detailMode) {
-            ForEach(DetailMode.allCases) { mode in
+        Picker("Model:", selection: $browsingDirection) {
+            ForEach(DependencyDirection.allCases) { mode in
                 Text(mode.title)
                     .tag(mode)
             }
@@ -123,14 +123,14 @@ private struct TreeModePicker: View {
 }
 
 private struct TreeDisplayControls: View {
-    @Binding var orderRule: OrderBy
-    @Binding var isSubspeciesShow: Bool
+    @Binding var sortOrder: TreeSortOrder
+    @Binding var showsSubspecs: Bool
 
     var body: some View {
         HStack(spacing: 12) {
-            TreeSortControl(orderRule: $orderRule)
+            TreeSortControl(sortOrder: $sortOrder)
 
-            Toggle("Submodules", isOn: $isSubspeciesShow)
+            Toggle("Submodules", isOn: $showsSubspecs)
                 .toggleStyle(.checkbox)
                 .fixedSize()
                 .help("Show Subspecies")
@@ -140,12 +140,12 @@ private struct TreeDisplayControls: View {
 }
 
 private struct TreeSortControl: View {
-    @Binding var orderRule: OrderBy
+    @Binding var sortOrder: TreeSortOrder
 
     var body: some View {
         Menu {
-            Picker("Sort by:", selection: $orderRule) {
-                ForEach(OrderBy.allCases, id: \.self) { rule in
+            Picker("Sort by:", selection: $sortOrder) {
+                ForEach(TreeSortOrder.allCases, id: \.self) { rule in
                     Text(rule.title)
                         .tag(rule)
                 }
@@ -160,22 +160,22 @@ private struct TreeSortControl: View {
         .frame(width: 64, height: 26)
         .background(Color.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 5))
         .fixedSize()
-        .help(Text(orderRule.title))
+        .help(Text(sortOrder.title))
         .accessibilityLabel(Text("Sort by:"))
-        .accessibilityValue(Text(orderRule.title))
+        .accessibilityValue(Text(sortOrder.title))
     }
 
     private var symbol: String {
-        switch orderRule {
+        switch sortOrder {
         case .alphabeticalAscending, .alphabeticalDescending: "A"
-        case .numberAscending, .numberDescending: "1"
+        case .countAscending, .countDescending: "1"
         }
     }
 
     private var direction: String {
-        switch orderRule {
-        case .alphabeticalAscending, .numberAscending: "↑"
-        case .alphabeticalDescending, .numberDescending: "↓"
+        switch sortOrder {
+        case .alphabeticalAscending, .countAscending: "↑"
+        case .alphabeticalDescending, .countDescending: "↓"
         }
     }
 
@@ -183,5 +183,5 @@ private struct TreeSortControl: View {
 }
 
 #Preview {
-    PageMenu(treeData: .init(lockFile: .init(url: Bundle.main.url(forResource: "Podfile", withExtension: "lock")!)))
+    DependencyTreeToolbar(treeModel: .init(lockFile: .init(url: Bundle.main.url(forResource: "Podfile", withExtension: "lock")!)))
 }

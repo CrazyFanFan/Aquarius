@@ -1,5 +1,5 @@
 //
-//  TreeData.Podspec.swift
+//  DependencyTreeModel+Podspec.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2021/12/4.
@@ -43,24 +43,24 @@ import Foundation
  :tag: 5.4.4
  */
 
-extension TreeData {
+extension DependencyTreeModel {
     @MainActor func showPodspec(of pod: Pod) {
-        if isPodspecViewShow {
-            isPodspecViewShow = false
+        if isPodspecPresented {
+            isPodspecPresented = false
         }
 
         if let cache = podspecCache[pod.name] {
-            show(with: cache, and: nil)
+            presentPodspec(cache, for: nil)
         }
 
-        asyncShowPodspecTask?.cancel()
-        guard let lock else {
+        podspecLoadTask?.cancel()
+        guard let lock = activeLockfile else {
             assertionFailure("Should never here.")
             return
         }
 
         let lockFileURL = lockFile.url
-        asyncShowPodspecTask = Task.detached(priority: .userInitiated) { [weak self] in
+        podspecLoadTask = Task.detached(priority: .userInitiated) { [weak self] in
             guard let podspec = await Self.podspecInfo(for: pod, lock: lock, lockFileURL: lockFileURL),
                   !Task.isCancelled else {
                 return
@@ -68,7 +68,7 @@ extension TreeData {
 
             await MainActor.run {
                 guard !Task.isCancelled else { return }
-                self?.show(with: podspec, and: pod)
+                self?.presentPodspec(podspec, for: pod)
             }
         }
     }
@@ -76,7 +76,7 @@ extension TreeData {
 
 // MARK: - show Podspec
 
-private extension TreeData {
+private extension DependencyTreeModel {
     nonisolated static func podspecInfo(for pod: Pod, lock: PodfileLock, lockFileURL: URL) async -> PodspecInfo? {
         let name = Self.normalized(name: pod.name)
 
@@ -87,7 +87,7 @@ private extension TreeData {
                 return Self.gitPodspec(config, checkoutOption: lock.checkoutOptions[name])
             }
         } else if let repo = lock.specRepos.first(where: { repo in repo.pods.contains(name) }) {
-            return await Self.repoPodspec(repo.repo, for: pod)
+            return await Self.repositoryPodspec(repo.urlString, for: pod)
         } else {
             assertionFailure("Should never here.")
         }
@@ -111,12 +111,12 @@ private extension TreeData {
     ///   - podspec: podspec
     ///   - pod: pod use as cache key, pass nil to skip update cache.
     @MainActor
-    func show(with podspec: PodspecInfo, and pod: Pod?) {
+    func presentPodspec(_ podspec: PodspecInfo, for pod: Pod?) {
         if let pod {
             podspecCache[pod.name] = podspec
         }
         self.podspec = podspec
-        isPodspecViewShow = true
+        isPodspecPresented = true
     }
 
     nonisolated static func localPodspec(_ path: String, name: String, lockFileURL: URL) -> PodspecInfo {
@@ -133,7 +133,7 @@ private extension TreeData {
             let bookmarks = AppSettings.shared.podspecAccessBookmarks
             for (bookmarkURL, bookmark) in bookmarks {
                 guard url.isDescendant(of: bookmarkURL),
-                      let resolved = BookmarkTool.resolve(bookmark) else {
+                      let resolved = SecurityScopedBookmarks.resolve(bookmark) else {
                     continue
                 }
 
@@ -150,12 +150,12 @@ private extension TreeData {
         return .local(.init(
             url: newURL,
             accessURL: resolvedBookmark(containing: newURL) ?? projectURL,
-            requireAccessing: true
+            requiresSecurityScopedAccess: true
         ))
     }
 
     nonisolated static func gitPodspec(_ config: [String: String], checkoutOption: [String: String]?) -> PodspecInfo? {
-        guard let gitURLString = config[":git"] else {
+        guard let repositoryURLString = config[":git"] else {
             // todo error
             assertionFailure("Should never here.")
             return nil
@@ -176,12 +176,12 @@ private extension TreeData {
             return nil
         }
 
-        return .git(.init(gitURLString: gitURLString, revision: revision))
+        return .git(.init(repositoryURLString: repositoryURLString, revision: revision))
     }
 
     /// run shell
     @discardableResult
-    nonisolated static func shell(_ command: String, environment: [String: String]? = nil) -> (String, Int32) {
+    nonisolated static func runShellCommand(_ command: String, environment: [String: String]? = nil) -> (String, Int32) {
         let task = Process()
         let pipe = Pipe()
 
@@ -203,7 +203,7 @@ private extension TreeData {
     }
 
     /// check if repo match git url
-    nonisolated static func check(repo: URL, matchGitURL url: String) -> Bool {
+    nonisolated static func repository(_ repo: URL, matchesRemoteURL url: String) -> Bool {
         var isDirectory: ObjCBool = .init(false)
 
         guard FileManager.default.fileExists(atPath: repo.path, isDirectory: &isDirectory),
@@ -212,7 +212,7 @@ private extension TreeData {
             return false
         }
 
-        let result = Self.shell("git -C \(repo.path) remote -v")
+        let result = Self.runShellCommand("git -C \(repo.path) remote -v")
 
         guard result.1 == 0 else {
             return false
@@ -222,25 +222,25 @@ private extension TreeData {
     }
 
     /// check if repo match git repo name
-    nonisolated static func check(repo: URL, matchGitRepoName name: String) -> Bool {
+    nonisolated static func repository(_ repo: URL, matchesName name: String) -> Bool {
         repo.lastPathComponent.lowercased().hasSuffix(name)
     }
 
     /// Find podspec in repo
-    nonisolated static func findPod(_ pod: Pod, in repoURL: URL) -> URL? {
-        guard let version = normalized(version: pod.info?.version) else {
+    nonisolated static func findPodspecFile(_ pod: Pod, in repoURL: URL) -> URL? {
+        guard let version = normalized(version: pod.versionInfo?.version) else {
             return nil
         }
 
         let name = Self.normalized(name: pod.name)
 
         // try simple repo first
-        let tmpPath = repoURL.appendingPathComponent("\(name)/\(version)/\(name).podspec.json")
-        if FileManager.default.fileExists(atPath: tmpPath.path) {
-            return tmpPath
+        let standardPodspecURL = repoURL.appendingPathComponent("\(name)/\(version)/\(name).podspec.json")
+        if FileManager.default.fileExists(atPath: standardPodspecURL.path) {
+            return standardPodspecURL
         }
 
-        let result = Self.shell("find \(repoURL.path) -type d -name \(name)")
+        let result = Self.runShellCommand("find \(repoURL.path) -type d -name \(name)")
 
         guard result.1 == 0 else { return nil }
 
@@ -255,22 +255,22 @@ private extension TreeData {
     }
 
     /// Find repo in repos root dir
-    nonisolated static func findRepoURL(at repoRootURL: URL, with repoGitURLString: String) -> URL? {
-        guard let tmpSubDirectories = subDirectories(of: repoRootURL), !tmpSubDirectories.isEmpty else { return nil }
+    nonisolated static func findRepoURL(at repoRootURL: URL, with repositoryURLString: String) -> URL? {
+        guard let repositoryDirectories = subdirectories(of: repoRootURL), !repositoryDirectories.isEmpty else { return nil }
 
-        let url = repoGitURLString.lowercased()
-        if let repo = tmpSubDirectories.first(where: { Self.check(repo: $0, matchGitURL: url) }) { return repo }
+        let url = repositoryURLString.lowercased()
+        if let repo = repositoryDirectories.first(where: { Self.repository($0, matchesRemoteURL: url) }) { return repo }
 
-        var repoName = repoGitURLString.lowercased()
+        var repoName = repositoryURLString.lowercased()
         if repoName.hasSuffix(".git") {
             repoName.removeLast(4)
         }
         repoName = repoName.components(separatedBy: "/").last ?? repoName
 
-        return tmpSubDirectories.first(where: { Self.check(repo: $0, matchGitRepoName: repoName) })
+        return repositoryDirectories.first(where: { Self.repository($0, matchesName: repoName) })
     }
 
-    nonisolated static func subDirectories(of url: URL) -> [URL]? {
+    nonisolated static func subdirectories(of url: URL) -> [URL]? {
         do {
             let contents = try FileManager.default.contentsOfDirectory(atPath: url.path)
             return contents.compactMap { element in
@@ -286,25 +286,25 @@ private extension TreeData {
         return nil
     }
 
-    nonisolated static func repoPodspec(_ repoGitURLString: String, for pod: Pod) async -> PodspecInfo? {
+    nonisolated static func repositoryPodspec(_ repositoryURLString: String, for pod: Pod) async -> PodspecInfo? {
         func requireCocoapodsRepoReadPermission() async -> URL? {
-            let cocoapodsRepoRoot = Utils.userHome.appendingPathComponent(".cocoapods")
+            let cocoapodsRepoRoot = FileSystemPaths.userHomeDirectory.appendingPathComponent(".cocoapods")
             let bookmark = await MainActor.run {
-                AppSettings.shared.repoBookMark[cocoapodsRepoRoot]
+                AppSettings.shared.repositoryBookmarks[cocoapodsRepoRoot]
             }
-            if let data = bookmark, let resolved = BookmarkTool.resolve(data) {
+            if let data = bookmark, let resolved = SecurityScopedBookmarks.resolve(data) {
                 if let refreshedBookmark = resolved.refreshedBookmark {
                     await MainActor.run {
-                        AppSettings.shared.repoBookMark[cocoapodsRepoRoot] = refreshedBookmark
+                        AppSettings.shared.repositoryBookmarks[cocoapodsRepoRoot] = refreshedBookmark
                     }
                 }
                 return resolved.url
             }
 
-            if let url = await DiskAccessHelper.requireReadAccess(of: cocoapodsRepoRoot) {
-                let bookmark = BookmarkTool.bookmark(for: url)
+            if let url = await FileAccess.requireReadAccess(of: cocoapodsRepoRoot) {
+                let bookmark = SecurityScopedBookmarks.bookmark(for: url)
                 await MainActor.run {
-                    AppSettings.shared.repoBookMark[cocoapodsRepoRoot] = bookmark
+                    AppSettings.shared.repositoryBookmarks[cocoapodsRepoRoot] = bookmark
                 }
                 return url
             }
@@ -323,16 +323,16 @@ private extension TreeData {
             }
         }
 
-        guard let repoRoots = Self.subDirectories(of: url), !repoRoots.isEmpty else {
+        guard let repoRoots = Self.subdirectories(of: url), !repoRoots.isEmpty else {
             // TODO: tips
             return nil
         }
 
         for url in repoRoots {
-            let podspecFileURL: URL? = if repoGitURLString == "trunk" { // trunk is key for cdn
-                Self.findPod(pod, in: url.appendingPathComponent("trunk"))
-            } else if let repoFileURL = Self.findRepoURL(at: url, with: repoGitURLString) {
-                Self.findPod(pod, in: repoFileURL)
+            let podspecFileURL: URL? = if repositoryURLString == "trunk" { // trunk is key for cdn
+                Self.findPodspecFile(pod, in: url.appendingPathComponent("trunk"))
+            } else if let repoFileURL = Self.findRepoURL(at: url, with: repositoryURLString) {
+                Self.findPodspecFile(pod, in: repoFileURL)
             } else {
                 // TODO: Add custom repo path support.
                 // assert(false, "Should never here.")
@@ -344,8 +344,8 @@ private extension TreeData {
             }
 
             return .repo(
-                RepoSpec(
-                    repoGitString: repoGitURLString,
+                RepositoryPodspec(
+                    repositoryURLString: repositoryURLString,
                     podspecFile: PodspecFile(url: podspecFileURL)
                 )
             )

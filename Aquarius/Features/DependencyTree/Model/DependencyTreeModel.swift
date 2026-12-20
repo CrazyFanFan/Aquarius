@@ -1,5 +1,5 @@
 //
-//  TreeData.swift
+//  DependencyTreeModel.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2020/1/5.
@@ -10,74 +10,29 @@ import Combine
 import Observation
 import SwiftUI
 
-extension String {
-    func fuzzyMatch(_ filter: String) -> Set<String.Index>? {
-        if filter.isEmpty { return nil }
-
-        func match(_ source: Substring, key: Substring) -> Set<String.Index>? {
-            var indices: Set<Index> = []
-
-            if let range = source.range(of: key) {
-                var index = range.lowerBound
-                while index < range.upperBound {
-                    indices.insert(index)
-                    index = source.index(after: index)
-                }
-                return indices
-            }
-
-            return nil
-        }
-
-        var indices: Set<Index> = []
-
-        // perfect match first.
-        if let matchs = match(self[startIndex...], key: filter[filter.startIndex...]) {
-            return matchs
-        }
-
-        var filterIndex = filter.startIndex
-        for index in self.indices {
-            if self[index] == filter[filterIndex] {
-                indices.insert(index)
-                filterIndex = filter.index(after: filterIndex)
-
-                if filterIndex == filter.endIndex { return indices }
-
-                let remainder = filter[filterIndex...]
-                let sourceStart = self.index(after: index)
-                if let matchs = match(self[sourceStart...], key: remainder) {
-                    return indices.union(matchs)
-                }
-            }
-        }
-        return nil
-    }
-}
-
-@MainActor @Observable final class TreeData {
+@MainActor @Observable final class DependencyTreeModel {
     @ObservationIgnored private var settings: AppSettings = .shared
 
     private(set) var nodes: [TreeNode] = []
     private(set) var searchSuggestions: [TreeNode] = []
-    @ObservationIgnored private(set) var nameToPodCache: [String: Pod] = [:]
-    @ObservationIgnored private var buildTreeTask: Task<Void, Never>?
-    @ObservationIgnored private var rebuildVisibleTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var podsByName: [String: Pod] = [:]
+    @ObservationIgnored private var treeBuildTask: Task<Void, Never>?
+    @ObservationIgnored private var visibleNodesTask: Task<Void, Never>?
     @ObservationIgnored private var searchDebounceTask: Task<Void, Never>?
-    @ObservationIgnored var asyncShowPodspecTask: Task<Void, Never>?
+    @ObservationIgnored var podspecLoadTask: Task<Void, Never>?
 
-    private(set) var showNodes: [TreeNode] = []
-    private(set) var visibleSnapshot = NodeTreeSnapshot()
+    private(set) var visibleNodes: [TreeNode] = []
+    private(set) var visibleSnapshot = DependencyTreeSnapshot()
 
-    private var isIgnoreLastModificationDate: Bool { settings.isIgnoreLastModificationDate }
+    private var ignoresFileModificationDate: Bool { settings.ignoresFileModificationDate }
 
-    var currentCopyingCount: Int = 0
+    var copiedNodeCount: Int = 0
     var isCopying: Bool = false
-    var copyMode: CopyingStrategy?
+    var copyStrategy: CopyStrategy?
     var copyOrigin: CopyOrigin = .tree
     @ObservationIgnored var copyTask: Task<CopyResult, Never>?
     @ObservationIgnored var copyProgressTask: Task<Void, Never>?
-    @ObservationIgnored var copyToken = UUID()
+    @ObservationIgnored var copyRequestID = UUID()
     var copyResult: CopyResult? {
         didSet {
             guard let copyResult else { return }
@@ -90,116 +45,116 @@ extension String {
     }
 
     // load file
-    @ObservationIgnored var lockFile: LockFileInfo {
+    @ObservationIgnored var lockFile: LockfileLocation {
         didSet {
-            if isIgnoreLastModificationDate {
-                loadFile()
+            if ignoresFileModificationDate {
+                loadLockfile()
             } else {
-                checkShouldReloadData(oldLockFile: oldValue) { if $0 { self.loadFile() } }
+                checkWhetherReloadIsNeeded(oldLockFile: oldValue) { if $0 { self.loadLockfile() } }
             }
         }
     }
 
-    @ObservationIgnored private var lastReadDataTime: Date?
-    @ObservationIgnored var lock: PodfileLock? { isSubspeciesShow ? sourceLock : noSubspeciesLock }
-    var isLockLoadFailed: Bool = false
+    @ObservationIgnored private var lastLoadedAt: Date?
+    @ObservationIgnored var activeLockfile: PodfileLock? { showsSubspecs ? fullLockfile : lockfileWithoutSubspecs }
+    var didFailToLoadLockfile: Bool = false
 
-    @ObservationIgnored private(set) var sourceLock: PodfileLock?
-    @ObservationIgnored private(set) var noSubspeciesLock: PodfileLock?
+    @ObservationIgnored private(set) var fullLockfile: PodfileLock?
+    @ObservationIgnored private(set) var lockfileWithoutSubspecs: PodfileLock?
 
-    @ObservationIgnored var searchKey = "" {
+    @ObservationIgnored var searchQuery = "" {
         didSet {
-            guard searchKey != oldValue else { return }
+            guard searchQuery != oldValue else { return }
 
-            let value = searchKey.trimmingCharacters(in: .whitespacesAndNewlines)
+            let value = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
 
-            if searchKey != value {
-                searchKey = value
+            if searchQuery != value {
+                searchQuery = value
             }
 
             searchDebounceTask?.cancel()
-            let snapshot = searchKey
+            let snapshot = searchQuery
             searchDebounceTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: 200_000_000)
                 guard let self, !Task.isCancelled else { return }
-                guard self.searchKey == snapshot else { return }
+                guard self.searchQuery == snapshot else { return }
                 if snapshot.isEmpty {
-                    self.rebuildVisibleNodes(isImpact: self.isImpact)
+                    self.rebuildVisibleNodes(isShowingDependents: self.isShowingDependents)
                     self.searchSuggestions = []
                 } else {
-                    self.loadData(isImpact: self.isImpact, resetIsExpanded: false)
+                    self.refreshVisibleNodes(isShowingDependents: self.isShowingDependents, resetsExpansion: false)
                 }
             }
         }
     }
 
-    var detailMode: DetailMode = AppSettings.shared.detailMode {
+    var browsingDirection: DependencyDirection = AppSettings.shared.browsingDirection {
         didSet {
-            guard detailMode != oldValue else { return }
-            if searchKey.isEmpty {
-                rebuildVisibleNodes(isImpact: isImpact)
+            guard browsingDirection != oldValue else { return }
+            if searchQuery.isEmpty {
+                rebuildVisibleNodes(isShowingDependents: isShowingDependents)
             } else {
-                loadData(isImpact: isImpact, resetIsExpanded: false)
+                refreshVisibleNodes(isShowingDependents: isShowingDependents, resetsExpansion: false)
             }
         }
     }
 
-    var orderRule: OrderBy = AppSettings.shared.orderRule {
+    var sortOrder: TreeSortOrder = AppSettings.shared.sortOrder {
         didSet {
-            guard orderRule != oldValue else { return }
-            if searchKey.isEmpty {
-                rebuildVisibleNodes(isImpact: isImpact)
+            guard sortOrder != oldValue else { return }
+            if searchQuery.isEmpty {
+                rebuildVisibleNodes(isShowingDependents: isShowingDependents)
             } else {
-                loadData(isImpact: isImpact, resetIsExpanded: false)
+                refreshVisibleNodes(isShowingDependents: isShowingDependents, resetsExpansion: false)
             }
         }
     }
 
-    var isImpact: Bool { detailMode == .predecessors }
+    var isShowingDependents: Bool { browsingDirection == .dependents }
 
     // for show Podspec
-    var isPodspecViewShow: Bool = false
+    var isPodspecPresented: Bool = false
     @ObservationIgnored var podspec: PodspecInfo?
     @ObservationIgnored var podspecCache: [String: PodspecInfo] = [:]
 
-    var isSubspeciesShow: Bool {
+    var showsSubspecs: Bool {
         didSet {
-            guard isSubspeciesShow != oldValue else { return }
+            guard showsSubspecs != oldValue else { return }
             buildTree()
         }
     }
 
-    init(lockFile: LockFileInfo) {
+    init(lockFile: LockfileLocation) {
         self.lockFile = lockFile
-        isSubspeciesShow = false
-        isSubspeciesShow = settings.isSubspeciesShow
+        showsSubspecs = false
+        showsSubspecs = settings.showsSubspecs
 
-        loadFile()
+        loadLockfile()
     }
 
-    func onSelected(node: TreeNode) {
-        rebuildVisibleTask?.cancel()
+    func toggleExpansion(node: TreeNode) {
+        visibleNodesTask?.cancel()
         searchDebounceTask?.cancel()
-        guard node.hasMore(isImpact: isImpact) else { return }
+        guard node.hasRelatedModules(isShowingDependents: isShowingDependents) else { return }
 
         node.isExpanded = !node.isExpanded
 
         if node.isExpanded {
-            updateNext(for: node, isImpact: isImpact)
+            loadChildNodes(for: node, isShowingDependents: isShowingDependents)
         }
 
-        if searchKey.isEmpty {
-            updateShowNodesIncrementally(for: node, isImpact: isImpact)
+        if searchQuery.isEmpty {
+            updateVisibleNodes(for: node, isShowingDependents: isShowingDependents)
         } else {
-            loadData(isImpact: isImpact)
+            refreshVisibleNodes(isShowingDependents: isShowingDependents)
         }
     }
 }
 
 // MARK: - Load File
 
-private extension TreeData {
-    func checkShouldReloadData(oldLockFile: LockFileInfo?, _ completion: ((_ isNeedReloadData: Bool) -> Void)?) {
+private extension DependencyTreeModel {
+    func checkWhetherReloadIsNeeded(oldLockFile: LockfileLocation?, _ completion: ((_ needsReload: Bool) -> Void)?) {
         guard let completion else { return }
 
         // If is form bookmark or the old and new path do not match, the data must be reloaded.
@@ -219,35 +174,35 @@ private extension TreeData {
         // If read attributes fails, the data needs to be reloaded.
         guard let attributes = try? FileManager.default.attributesOfItem(atPath: file.url.path),
               let fileModificationDate = attributes[.modificationDate] as? Date,
-              let lastReadDataTime else {
+              let lastLoadedAt else {
                   completion(true)
                   return
               }
 
-        if fileModificationDate.distance(to: lastReadDataTime) < 0 {
+        if fileModificationDate.distance(to: lastLoadedAt) < 0 {
             completion(true)
         } else {
             completion(false)
         }
     }
 
-    func loadFile() {
+    func loadLockfile() {
         let file = lockFile
         Task { @MainActor [weak self] in
             guard let self else { return }
             let result = await Task.detached(priority: .userInitiated) {
-                DataReader(file: file).readData()
+                PodfileLockReader(file: file).readLockfiles()
             }.value
             if Task.isCancelled { return }
 
-            self.lastReadDataTime = Date()
-            if let (sourceLock, noSubspeciesLock) = result {
-                self.sourceLock = sourceLock
-                self.noSubspeciesLock = noSubspeciesLock
+            self.lastLoadedAt = Date()
+            if let (fullLockfile, lockfileWithoutSubspecs) = result {
+                self.fullLockfile = fullLockfile
+                self.lockfileWithoutSubspecs = lockfileWithoutSubspecs
                 self.buildTree()
-                self.isLockLoadFailed = false
+                self.didFailToLoadLockfile = false
             } else {
-                self.isLockLoadFailed = true
+                self.didFailToLoadLockfile = true
             }
         }
     }
@@ -255,16 +210,16 @@ private extension TreeData {
 
 // MARK: - load show data
 
-private extension TreeData {
+private extension DependencyTreeModel {
     @MainActor func buildTree() {
         nodes.removeAll()
         podspecCache.removeAll()
-        nameToPodCache.removeAll()
+        podsByName.removeAll()
 
-        buildTreeTask?.cancel()
-        let lockPods = lock?.pods ?? []
-        let isImpactSnapshot = isImpact
-        buildTreeTask = Task { @MainActor [weak self] in
+        treeBuildTask?.cancel()
+        let lockPods = activeLockfile?.pods ?? []
+        let showsDependentsSnapshot = isShowingDependents
+        treeBuildTask = Task { @MainActor [weak self] in
             guard let self else { return }
             let (nameToPod, topNodes) = await Task.detached(priority: .userInitiated) { () -> ([String: Pod], [TreeNode]) in
                 var nameToPod: [String: Pod] = [:]
@@ -274,22 +229,22 @@ private extension TreeData {
 
                 for pod in lockPods {
                     nameToPod[pod.name] = pod
-                    topNodes.append(TreeNode(deep: 0, pod: pod))
+                    topNodes.append(TreeNode(depth: 0, pod: pod))
                 }
                 return (nameToPod, topNodes)
             }.value
 
             if Task.isCancelled { return }
-            self.nameToPodCache = nameToPod
+            self.podsByName = nameToPod
             self.nodes = topNodes
-            self.loadData(isImpact: isImpactSnapshot)
+            self.refreshVisibleNodes(isShowingDependents: showsDependentsSnapshot)
         }
     }
 
-    @MainActor func namesToNodes(deep: Int, names: [String]) -> [TreeNode] {
+    @MainActor func makeNodes(depth: Int, names: [String]) -> [TreeNode] {
         names.compactMap { dependence -> TreeNode? in
-            if let pod = nameToPodCache[dependence],
-               let node = Optional(TreeNode(deep: deep, pod: pod)) {
+            if let pod = podsByName[dependence],
+               let node = Optional(TreeNode(depth: depth, pod: pod)) {
                 return node
             }
 
@@ -299,54 +254,54 @@ private extension TreeData {
     }
 
     @inline(__always)
-    @MainActor func updateNext(for nodes: [TreeNode], isImpact: Bool) {
+    @MainActor func loadChildNodes(for nodes: [TreeNode], isShowingDependents: Bool) {
         for node in nodes {
-            updateNext(for: node, isImpact: isImpact)
+            loadChildNodes(for: node, isShowingDependents: isShowingDependents)
         }
     }
 
-    @MainActor func updateNext(for node: TreeNode, isImpact: Bool) {
-        if isImpact {
-            if node.predecessors == nil {
-                node.predecessors = namesToNodes(deep: node.deep + 1, names: node.pod.predecessors)
+    @MainActor func loadChildNodes(for node: TreeNode, isShowingDependents: Bool) {
+        if isShowingDependents {
+            if node.dependents == nil {
+                node.dependents = makeNodes(depth: node.depth + 1, names: node.pod.dependents)
             }
         } else {
-            if node.successors == nil {
-                node.successors = namesToNodes(deep: node.deep + 1, names: node.pod.successors)
+            if node.dependencies == nil {
+                node.dependencies = makeNodes(depth: node.depth + 1, names: node.pod.dependencies)
             }
         }
     }
 
-    @MainActor func loadData(isImpact: Bool, resetIsExpanded: Bool = false) {
-        if resetIsExpanded {
+    @MainActor func refreshVisibleNodes(isShowingDependents: Bool, resetsExpansion: Bool = false) {
+        if resetsExpansion {
             resetExpandedState(nodes)
         }
 
-        var tmpNodes: [TreeNode]
+        var filteredNodes: [TreeNode]
 
-        if !searchKey.isEmpty {
-            tmpNodes = applySearch(searchKey)
+        if !searchQuery.isEmpty {
+            filteredNodes = filterNodes(searchQuery)
         } else {
             for node in nodes {
-                node.indices = nil
+                node.matchIndices = nil
             }
             searchSuggestions = []
-            tmpNodes = nodes
+            filteredNodes = nodes
         }
 
-        let sortClosure = orderRule.sortClosure(isImpact: isImpact)
+        let sortClosure = sortOrder.sortClosure(isShowingDependents: isShowingDependents)
 
-        tmpNodes.sort(by: sortClosure)
+        filteredNodes.sort(by: sortClosure)
 
         var result: [TreeNode] = []
-        result.reserveCapacity(tmpNodes.count)
-        traverse(tmpNodes, isImpact: isImpact, sortClosure: sortClosure, output: &result)
-        showNodes = result
+        result.reserveCapacity(filteredNodes.count)
+        traverse(filteredNodes, isShowingDependents: isShowingDependents, sortClosure: sortClosure, output: &result)
+        visibleNodes = result
         publishVisibleSnapshot()
     }
 
-    @MainActor func applySearch(_ searchKey: String) -> [TreeNode] {
-        let lowerKey = searchKey.lowercased()
+    @MainActor func filterNodes(_ searchQuery: String) -> [TreeNode] {
+        let lowerKey = searchQuery.lowercased()
         var matchedNodes: [TreeNode] = []
         matchedNodes.reserveCapacity(nodes.count)
         var suggestions: [TreeNode] = []
@@ -355,11 +310,11 @@ private extension TreeData {
 
         for node in nodes {
             guard let indices = node.pod.lowercasedName.fuzzyMatch(lowerKey) else {
-                node.indices = nil
+                node.matchIndices = nil
                 continue
             }
 
-            node.indices = indices
+            node.matchIndices = indices
             matchedNodes.append(node)
 
             if !suggestionOverflow {
@@ -378,17 +333,17 @@ private extension TreeData {
 
     @MainActor private func traverse(
         _ nodes: [TreeNode],
-        isImpact: Bool,
-        sortClosure: OrderBy.SortClosure,
+        isShowingDependents: Bool,
+        sortClosure: TreeSortOrder.SortClosure,
         output: inout [TreeNode]
     ) {
         for node in nodes {
             output.append(node)
 
-            if node.isExpanded, let subNodes = isImpact ? node.predecessors : node.successors {
+            if node.isExpanded, let subNodes = isShowingDependents ? node.dependents : node.dependencies {
                 traverse(
                     subNodes.sorted(by: sortClosure),
-                    isImpact: isImpact,
+                    isShowingDependents: isShowingDependents,
                     sortClosure: sortClosure,
                     output: &output
                 )
@@ -400,79 +355,79 @@ private extension TreeData {
         var stack: [TreeNode] = nodes
         while let node = stack.popLast() {
             node.isExpanded = false
-            if let next = node.successors { stack.append(contentsOf: next) }
-            if let next = node.predecessors { stack.append(contentsOf: next) }
+            if let next = node.dependencies { stack.append(contentsOf: next) }
+            if let next = node.dependents { stack.append(contentsOf: next) }
         }
     }
 
-    @MainActor func updateShowNodesIncrementally(for node: TreeNode, isImpact: Bool) {
-        guard let index = showNodes.firstIndex(where: { $0 === node }) else {
-            loadData(isImpact: isImpact)
+    @MainActor func updateVisibleNodes(for node: TreeNode, isShowingDependents: Bool) {
+        guard let index = visibleNodes.firstIndex(where: { $0 === node }) else {
+            refreshVisibleNodes(isShowingDependents: isShowingDependents)
             return
         }
 
         if node.isExpanded {
             var insertion: [TreeNode] = []
-            let sortClosure = orderRule.sortClosure(isImpact: isImpact)
-            let children = (isImpact ? node.predecessors : node.successors)?.sorted(by: sortClosure) ?? []
-            appendVisible(children, isImpact: isImpact, sortClosure: sortClosure, output: &insertion)
-            showNodes.insert(contentsOf: insertion, at: index + 1)
+            let sortClosure = sortOrder.sortClosure(isShowingDependents: isShowingDependents)
+            let children = (isShowingDependents ? node.dependents : node.dependencies)?.sorted(by: sortClosure) ?? []
+            appendVisible(children, isShowingDependents: isShowingDependents, sortClosure: sortClosure, output: &insertion)
+            visibleNodes.insert(contentsOf: insertion, at: index + 1)
         } else {
-            let baseDeep = node.deep
+            let baseDepth = node.depth
             var end = index + 1
-            while end < showNodes.count, showNodes[end].deep > baseDeep { end += 1 }
+            while end < visibleNodes.count, visibleNodes[end].depth > baseDepth { end += 1 }
             if end > index + 1 {
-                showNodes.removeSubrange((index + 1)..<end)
+                visibleNodes.removeSubrange((index + 1)..<end)
             }
         }
         publishVisibleSnapshot()
     }
 
     @MainActor func publishVisibleSnapshot() {
-        visibleSnapshot = NodeTreeSnapshot(nodes: showNodes, isImpactMode: isImpact)
+        visibleSnapshot = DependencyTreeSnapshot(nodes: visibleNodes, isShowingDependents: isShowingDependents)
     }
 
     @MainActor private func appendVisible(
         _ nodes: [TreeNode],
-        isImpact: Bool,
-        sortClosure: OrderBy.SortClosure,
+        isShowingDependents: Bool,
+        sortClosure: TreeSortOrder.SortClosure,
         output: inout [TreeNode]
     ) {
         for node in nodes {
             output.append(node)
             if node.isExpanded {
-                updateNext(for: node, isImpact: isImpact)
-                let next = (isImpact ? node.predecessors : node.successors)?.sorted(by: sortClosure) ?? []
-                appendVisible(next, isImpact: isImpact, sortClosure: sortClosure, output: &output)
+                loadChildNodes(for: node, isShowingDependents: isShowingDependents)
+                let next = (isShowingDependents ? node.dependents : node.dependencies)?.sorted(by: sortClosure) ?? []
+                appendVisible(next, isShowingDependents: isShowingDependents, sortClosure: sortClosure, output: &output)
             }
         }
     }
 
-    @MainActor func rebuildVisibleNodes(isImpact: Bool) {
-        rebuildVisibleTask?.cancel()
+    @MainActor func rebuildVisibleNodes(isShowingDependents: Bool) {
+        visibleNodesTask?.cancel()
         let roots = nodes
-        let orderRule = orderRule
-        rebuildVisibleTask = Task { @MainActor [weak self] in
+        let sortOrder = sortOrder
+        visibleNodesTask = Task { @MainActor [weak self] in
             guard let self else { return }
             let result = await Task.detached(priority: .userInitiated) {
-                Self.buildVisibleNodes(roots: roots, orderRule: orderRule, isImpact: isImpact)
+                Self.buildVisibleNodes(roots: roots, sortOrder: sortOrder, isShowingDependents: isShowingDependents)
             }.value
             if Task.isCancelled { return }
-            self.showNodes = result
+            self.visibleNodes = result
             self.publishVisibleSnapshot()
         }
     }
 
 }
 
-private extension TreeData {
+private extension DependencyTreeModel {
     nonisolated static func buildVisibleNodes(
         roots: [TreeNode],
-        orderRule: OrderBy,
-        isImpact: Bool
+        sortOrder: TreeSortOrder,
+        isShowingDependents: Bool
     ) -> [TreeNode] {
         let sortedRoots = roots.sorted { lhs, rhs in
-            compare(lhs, rhs, orderRule: orderRule, isImpact: isImpact)
+            compare(lhs, rhs, sortOrder: sortOrder, isShowingDependents: isShowingDependents)
         }
 
         var result: [TreeNode] = []
@@ -482,10 +437,10 @@ private extension TreeData {
         while let node = stack.popLast() {
             result.append(node)
             guard node.isExpanded else { continue }
-            let children = (isImpact ? node.predecessors : node.successors) ?? []
+            let children = (isShowingDependents ? node.dependents : node.dependencies) ?? []
             guard !children.isEmpty else { continue }
             let sortedChildren = children.sorted { lhs, rhs in
-                compare(lhs, rhs, orderRule: orderRule, isImpact: isImpact)
+                compare(lhs, rhs, sortOrder: sortOrder, isShowingDependents: isShowingDependents)
             }
             stack.append(contentsOf: sortedChildren.reversed())
         }
@@ -493,29 +448,29 @@ private extension TreeData {
         return result
     }
 
-    nonisolated static func compare(_ lhs: TreeNode, _ rhs: TreeNode, orderRule: OrderBy, isImpact: Bool) -> Bool {
-        switch orderRule {
+    nonisolated static func compare(_ lhs: TreeNode, _ rhs: TreeNode, sortOrder: TreeSortOrder, isShowingDependents: Bool) -> Bool {
+        switch sortOrder {
         case .alphabeticalAscending:
             lhs.pod.name < rhs.pod.name
         case .alphabeticalDescending:
             lhs.pod.name > rhs.pod.name
-        case .numberAscending:
-            lhs.pod.nextLevel(isImpact).count < rhs.pod.nextLevel(isImpact).count
-        case .numberDescending:
-            lhs.pod.nextLevel(isImpact).count > rhs.pod.nextLevel(isImpact).count
+        case .countAscending:
+            lhs.pod.relatedModuleNames(isShowingDependents).count < rhs.pod.relatedModuleNames(isShowingDependents).count
+        case .countDescending:
+            lhs.pod.relatedModuleNames(isShowingDependents).count > rhs.pod.relatedModuleNames(isShowingDependents).count
         }
     }
 }
 
-private extension OrderBy {
+private extension TreeSortOrder {
     typealias SortClosure = (_ lhs: TreeNode, _ rhs: TreeNode) -> Bool
 
-    func sortClosure(isImpact: Bool) -> SortClosure {
+    func sortClosure(isShowingDependents: Bool) -> SortClosure {
         switch self {
         case .alphabeticalAscending: { $0.pod.name < $1.pod.name }
         case .alphabeticalDescending: { $0.pod.name > $1.pod.name }
-        case .numberAscending: { $0.pod.nextLevel(isImpact).count < $1.pod.nextLevel(isImpact).count }
-        case .numberDescending: { $0.pod.nextLevel(isImpact).count > $1.pod.nextLevel(isImpact).count }
+        case .countAscending: { $0.pod.relatedModuleNames(isShowingDependents).count < $1.pod.relatedModuleNames(isShowingDependents).count }
+        case .countDescending: { $0.pod.relatedModuleNames(isShowingDependents).count > $1.pod.relatedModuleNames(isShowingDependents).count }
         }
     }
 }

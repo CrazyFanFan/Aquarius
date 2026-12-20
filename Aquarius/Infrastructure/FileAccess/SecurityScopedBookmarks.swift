@@ -1,5 +1,5 @@
 //
-//  BookmarkTool.swift
+//  SecurityScopedBookmarks.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2019/12/12.
@@ -8,7 +8,7 @@
 
 import Foundation
 
-enum BookmarkTool {
+enum SecurityScopedBookmarks {
     struct ResolvedBookmark {
         let url: URL
         let isStale: Bool

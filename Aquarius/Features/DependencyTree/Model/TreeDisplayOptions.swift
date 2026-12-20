@@ -1,5 +1,5 @@
 //
-//  Constants.swift
+//  TreeDisplayOptions.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2020/1/6.
@@ -8,26 +8,26 @@
 
 import SwiftUI
 
-enum DetailMode: String, CaseIterable, Identifiable {
+enum DependencyDirection: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
-    case successors
-    case predecessors
+    case dependencies = "successors"
+    case dependents = "predecessors"
 
-    var title: LocalizedStringKey { self == .successors ? "Dependencies" : "Dependents" }
+    var title: LocalizedStringKey { self == .dependencies ? "Dependencies" : "Dependents" }
 }
 
-enum OrderBy: String, CaseIterable {
+enum TreeSortOrder: String, CaseIterable {
     case alphabeticalAscending = "A → Z"
     case alphabeticalDescending = "Z → A"
-    case numberAscending = "0 → 9"
-    case numberDescending = "9 → 0"
+    case countAscending = "0 → 9"
+    case countDescending = "9 → 0"
 
     var systemImage: String {
         switch self {
-        case .alphabeticalAscending, .numberAscending:
+        case .alphabeticalAscending, .countAscending:
             "arrow.up"
-        case .alphabeticalDescending, .numberDescending:
+        case .alphabeticalDescending, .countDescending:
             "arrow.down"
         }
     }
@@ -36,8 +36,8 @@ enum OrderBy: String, CaseIterable {
         switch self {
         case .alphabeticalAscending: "Name Ascending"
         case .alphabeticalDescending: "Name Descending"
-        case .numberAscending: "Count Ascending"
-        case .numberDescending: "Count Descending"
+        case .countAscending: "Count Ascending"
+        case .countDescending: "Count Descending"
         }
     }
 }

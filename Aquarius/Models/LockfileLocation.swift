@@ -1,5 +1,5 @@
 //
-//  LockFileInfo.swift
+//  LockfileLocation.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2019/12/12.
@@ -8,8 +8,8 @@
 
 import Foundation
 
-struct LockFileInfo: Hashable {
-    static let preview: LockFileInfo = .init(
+struct LockfileLocation: Hashable {
+    static let preview: LockfileLocation = .init(
         url: Bundle.main.url(forResource: "Podfile", withExtension: "lock")!)
 
     var url: URL

@@ -12,13 +12,13 @@ struct PodspecView: View {
     @State private var feedback = OperationFeedback()
     @State private var searchFocusRequest = 0
 
-    var podspec: TreeData.PodspecInfo?
-    @State private var reloadedPodspec: TreeData.PodspecInfo?
-    @State private var podspecSearchText = ""
-    @State private var podspecSearchNavigationToken = 0
-    @State private var podspecSearchNavigationDirection = 1
+    var podspec: DependencyTreeModel.PodspecInfo?
+    @State private var reloadedPodspec: DependencyTreeModel.PodspecInfo?
+    @State private var searchText = ""
+    @State private var searchNavigationToken = 0
+    @State private var searchNavigationDirection = 1
 
-    private var currentPodspec: TreeData.PodspecInfo? {
+    private var currentPodspec: DependencyTreeModel.PodspecInfo? {
         reloadedPodspec ?? podspec
     }
 
@@ -27,29 +27,29 @@ struct PodspecView: View {
             switch currentPodspec {
             case .none:
                 VStack {
-                    AuxiliaryPageHeader(title: "Podspec", onClose: { dismiss() }) { EmptyView() }
+                    SheetHeaderView(title: "Podspec", onClose: { dismiss() }) { EmptyView() }
                     Divider()
                     ContentUnavailableView("No Podspec Selected", systemImage: "doc.text.magnifyingglass")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
 
             case let .local(spec):
-                localView(for: spec)
+                localPodspecView(for: spec)
                     .onChange(of: spec.url) { _, _ in
                         resetSearch()
                     }
 
             case let .repo(spec):
-                repoView(for: spec)
+                repositoryPodspecView(for: spec)
                     .onChange(of: spec.podspecFile.url) { _, _ in
                         resetSearch()
                     }
 
             case let .git(spec):
-                gitView(for: spec)
+                gitPodspecView(for: spec)
             }
         }
-        .modifier(FeedbackOverlay(feedback: feedback))
+        .modifier(OperationFeedbackModifier(feedback: feedback))
         .padding(16)
         .frame(
             minWidth: 800,
@@ -64,19 +64,19 @@ struct PodspecView: View {
 }
 
 private extension PodspecView {
-    func localView(for spec: TreeData.PodspecFile) -> some View {
+    func localPodspecView(for spec: DependencyTreeModel.PodspecFile) -> some View {
         podspecDetailView(file: spec)
     }
 
-    func gitView(for spec: TreeData.GitSpec) -> some View {
+    func gitPodspecView(for spec: DependencyTreeModel.GitPodspec) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            AuxiliaryPageHeader(title: "Podspec", onClose: { dismiss() }) {
-                Button("Copy Repository URL") { feedback.copy(spec.gitURLString) }
+            SheetHeaderView(title: "Podspec", onClose: { dismiss() }) {
+                Button("Copy Repository URL") { feedback.copy(spec.repositoryURLString) }
             }
             Divider()
             headerView(
                 title: Text("Git Source"),
-                subtitle: spec.gitURLString,
+                subtitle: spec.repositoryURLString,
                 systemImage: "point.3.connected.trianglepath.dotted"
             )
 
@@ -107,23 +107,23 @@ private extension PodspecView {
 
     }
 
-    func repoView(for spec: TreeData.RepoSpec) -> some View {
+    func repositoryPodspecView(for spec: DependencyTreeModel.RepositoryPodspec) -> some View {
         podspecDetailView(
             file: spec.podspecFile,
-            source: ("Repository", spec.repoGitString),
+            source: ("Repository", spec.repositoryURLString),
             copyRepoURLAction: {
-                feedback.copy(spec.repoGitString)
+                feedback.copy(spec.repositoryURLString)
             }
         )
     }
 
     func podspecDetailView(
-        file spec: TreeData.PodspecFile,
+        file spec: DependencyTreeModel.PodspecFile,
         source: (title: LocalizedStringKey, value: String)? = nil,
         copyRepoURLAction: (() -> Void)? = nil
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            AuxiliaryPageHeader(title: "Podspec", onClose: { dismiss() }) {
+            SheetHeaderView(title: "Podspec", onClose: { dismiss() }) {
                 Button { searchFocusRequest += 1 } label: { Image(systemName: "magnifyingglass") }
                     .keyboardShortcut("f", modifiers: .command)
                     .help("Search")
@@ -160,7 +160,7 @@ private extension PodspecView {
     }
 
     @ViewBuilder
-    func podspecContentView(for spec: TreeData.PodspecFile) -> some View {
+    func podspecContentView(for spec: DependencyTreeModel.PodspecFile) -> some View {
         switch spec.content {
         case let .content(contents):
             VStack(spacing: 10) {
@@ -174,7 +174,7 @@ private extension PodspecView {
             VStack(alignment: .leading, spacing: 10) {
                 statusMessage(error, systemImage: "exclamationmark.triangle")
                 previewContainer {
-                    QLPreview(url: spec.url)
+                    FilePreviewView(url: spec.url)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -187,7 +187,7 @@ private extension PodspecView {
                 }
 
                 previewContainer {
-                    QLPreview(url: spec.url)
+                    FilePreviewView(url: spec.url)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -262,24 +262,24 @@ private extension PodspecView {
         if contents.firstNonWhitespace == "{" || contents.firstNonWhitespace == "[" {
             JSONHighlightedText(
                 contents: contents,
-                searchText: podspecSearchText,
-                searchNavigationToken: podspecSearchNavigationToken,
-                searchNavigationDirection: podspecSearchNavigationDirection
+                searchText: searchText,
+                searchNavigationToken: searchNavigationToken,
+                searchNavigationDirection: searchNavigationDirection
             )
         } else {
             RubyDSLHighlightedText(
                 contents: contents,
-                searchText: podspecSearchText,
-                searchNavigationToken: podspecSearchNavigationToken,
-                searchNavigationDirection: podspecSearchNavigationDirection
+                searchText: searchText,
+                searchNavigationToken: searchNavigationToken,
+                searchNavigationDirection: searchNavigationDirection
             )
         }
     }
 
     var previewToolbar: some View {
         HStack(spacing: 6) {
-            SearchFieldChrome(text: $podspecSearchText) {
-                PodspecSearchField(text: $podspecSearchText, onNavigate: { navigateSearch(direction: $0) },
+            SearchFieldContainer(text: $searchText) {
+                PodspecSearchField(text: $searchText, onNavigate: { navigateSearch(direction: $0) },
                                    focusRequest: searchFocusRequest)
             }
 
@@ -291,7 +291,7 @@ private extension PodspecView {
             }
             .buttonStyle(.borderless)
             .controlSize(.small)
-            .disabled(podspecSearchText.isEmpty)
+            .disabled(searchText.isEmpty)
             .help("Previous Match")
             .accessibilityLabel("Previous Match")
 
@@ -303,7 +303,7 @@ private extension PodspecView {
             }
             .buttonStyle(.borderless)
             .controlSize(.small)
-            .disabled(podspecSearchText.isEmpty)
+            .disabled(searchText.isEmpty)
             .help("Next Match")
             .accessibilityLabel("Next Match")
         }
@@ -311,19 +311,19 @@ private extension PodspecView {
     }
 
     func navigateSearch(direction: Int) {
-        podspecSearchNavigationDirection = direction
-        podspecSearchNavigationToken += 1
+        searchNavigationDirection = direction
+        searchNavigationToken += 1
     }
 
     func resetSearch() {
-        podspecSearchText = ""
-        podspecSearchNavigationToken = 0
-        podspecSearchNavigationDirection = 1
+        searchText = ""
+        searchNavigationToken = 0
+        searchNavigationDirection = 1
     }
 
-    func grantAccess(for spec: TreeData.PodspecFile) {
+    func grantAccess(for spec: DependencyTreeModel.PodspecFile) {
         let podspecDirectoryURL = spec.url.deletingLastPathComponent()
-        guard let selectedURL = DiskAccessHelper.requireReadAccess(
+        guard let selectedURL = FileAccess.requireReadAccess(
             of: podspecDirectoryURL,
             directoryURL: spec.accessURL ?? podspecDirectoryURL,
             title: NSLocalizedString("Grant Podspec Access", comment: ""),
@@ -333,7 +333,7 @@ private extension PodspecView {
             return
         }
 
-        guard let bookmark = BookmarkTool.bookmark(for: selectedURL) else {
+        guard let bookmark = SecurityScopedBookmarks.bookmark(for: selectedURL) else {
             return
         }
 
@@ -343,7 +343,7 @@ private extension PodspecView {
         switch currentPodspec {
         case let .repo(repoSpec):
             reloadedPodspec = .repo(.init(
-                repoGitString: repoSpec.repoGitString,
+                repositoryURLString: repoSpec.repositoryURLString,
                 podspecFile: reloadedSpec
             ))
         default:

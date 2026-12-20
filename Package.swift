@@ -12,7 +12,7 @@ let package = Package(
             exclude: [
                 "App", "Persistence", "Resources", "Shared",
                 "Info.plist", "Aquarius.entitlements", "Aquarius.xcdatamodeld", "Preview Content",
-                "Models/PodfileLockReader.swift", "Models/Details.swift", "Models/LockfileLocation.swift",
+                "Models/PodfileLockReader.swift", "Models/LockfileLocation.swift",
                 "Models/PodfileLock.swift", "Models/SpecRepository.swift",
                 "Features/DependencyPaths", "Features/FileLibrary", "Features/Podspec", "Features/Settings",
                 "Features/DependencyTree/Views", "Features/DependencyTree/Navigation",
@@ -22,7 +22,7 @@ let package = Package(
                 "Features/DependencyTree/Model/DependencyTreeStore.swift",
                 "Features/DependencyTree/Model/DependencyCopyAction.swift",
                 "Features/DependencyTree/Model/TreeDisplayOptions.swift",
-                "Infrastructure/FileAccess", "Infrastructure/Export"
+                "Infrastructure/FileAccess", "Infrastructure/Export", "Infrastructure/Preferences"
             ],
             sources: [
                 "Models/Pod.swift", "Features/DependencyTree/Model/TreeNode.swift",

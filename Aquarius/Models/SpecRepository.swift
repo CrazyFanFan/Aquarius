@@ -1,5 +1,5 @@
 //
-//  SpecRepo.swift
+//  SpecRepository.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2019/11/29.
@@ -8,7 +8,7 @@
 
 import Foundation
 
-struct SpecRepo {
-    var repo: String
+struct SpecRepository {
+    var urlString: String
     var pods: [String]
 }

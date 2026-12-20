@@ -4,12 +4,12 @@ enum DependencyCopyAction: String, CaseIterable, Identifiable {
     case name, direct, tree, deduplicated
     var id: Self { self }
 
-    var strategy: TreeData.CopyingStrategy {
+    var strategy: DependencyTreeModel.CopyStrategy {
         switch self {
         case .name: .nameOnly
         case .direct: .children
         case .tree: .recursive
-        case .deduplicated: .pruneRecursive
+        case .deduplicated: .deduplicated
         }
     }
 
@@ -22,12 +22,12 @@ enum DependencyCopyAction: String, CaseIterable, Identifiable {
         }
     }
 
-    func title(isImpact: Bool = false) -> LocalizedStringKey {
+    func title(isShowingDependents: Bool = false) -> LocalizedStringKey {
         switch self {
         case .name: "Copy Name"
-        case .direct: isImpact ? "Copy Dependents" : "Copy Dependencies"
-        case .tree: isImpact ? "Copy Dependent Tree" : "Copy Dependency Tree"
-        case .deduplicated: isImpact ? "Copy Deduplicated Dependent Tree" : "Copy Deduplicated Tree"
+        case .direct: isShowingDependents ? "Copy Dependents" : "Copy Dependencies"
+        case .tree: isShowingDependents ? "Copy Dependent Tree" : "Copy Dependency Tree"
+        case .deduplicated: isShowingDependents ? "Copy Deduplicated Dependent Tree" : "Copy Deduplicated Tree"
         }
     }
 }

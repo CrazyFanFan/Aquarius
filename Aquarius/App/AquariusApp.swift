@@ -14,7 +14,7 @@ struct AquariusApp: App {
 
     var body: some Scene {
         Window("Aquarius", id: "main") {
-            ContentView()
+            AppRootView()
                 // TODO: CoreData 迁移到 SwiftData 的代码，未来某一天应该删除
                 .environment(\.managedObjectContext, persistenceController.container.viewContext)
                 .modelContainer(for: LockBookmark.self)
@@ -27,7 +27,7 @@ struct AquariusApp: App {
         }
 
         Settings {
-            AquariusSettings(settings: .shared)
+            AppSettingsView(settings: .shared)
         }
     }
 }

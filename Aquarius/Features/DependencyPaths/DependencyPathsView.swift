@@ -1,5 +1,5 @@
 //
-//  RelationView.swift
+//  DependencyPathsView.swift
 //  Aquarius
 //
 //  Created by Crazy凡 on 2024/10/23.
@@ -7,34 +7,34 @@
 
 import SwiftUI
 
-struct RelationView: View {
+struct DependencyPathsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var feedback = OperationFeedback()
     @FocusState private var isModuleSearchFocused: Bool
 
     var pod: Pod
 
-    @State var data: RelationTreeData
-    @State private var pathSearchKey = ""
+    @State var model: DependencyPathsModel
+    @State private var pathSearchQuery = ""
     @State private var filteredPaths: [(offset: Int, path: [String])] = []
 
     var body: some View {
         VStack(spacing: 0) {
-            AuxiliaryPageHeader(title: "Dependency Paths", onClose: { dismiss() }) {
+            SheetHeaderView(title: "Dependency Paths", onClose: { dismiss() }) {
                 Button { isModuleSearchFocused = true } label: { Image(systemName: "magnifyingglass") }
                     .keyboardShortcut("f", modifiers: .command)
                     .help("Search Modules")
                     .accessibilityLabel("Search Modules")
-                Toggle("Show Related Nodes Only", isOn: $data.associatedOnly)
+                Toggle("Show Related Nodes Only", isOn: $model.showsRelatedModulesOnly)
                     .toggleStyle(.checkbox)
                 Button("Copy All") {
-                    feedback.copy(data.paths.map { $0.joined(separator: "\n") }.joined(separator: "\n- - - - - -\n"))
+                    feedback.copy(model.paths.map { $0.joined(separator: "\n") }.joined(separator: "\n- - - - - -\n"))
                 }
-                .disabled(data.paths.isEmpty)
+                .disabled(model.paths.isEmpty)
                 Button("Copy Deduplicated") {
-                    feedback.copy(data.paths.reduce(into: Set<String>()) { $0.formUnion($1) }.sorted().joined(separator: "\n"))
+                    feedback.copy(model.paths.reduce(into: Set<String>()) { $0.formUnion($1) }.sorted().joined(separator: "\n"))
                 }
-                .disabled(data.paths.isEmpty)
+                .disabled(model.paths.isEmpty)
             }
             .padding(.horizontal, 16)
             Divider()
@@ -46,11 +46,11 @@ struct RelationView: View {
             .layoutPriority(1)
 
         }
-        .modifier(FeedbackOverlay(feedback: feedback))
+        .modifier(OperationFeedbackModifier(feedback: feedback))
         .onAppear { refreshPaths() }
-        .onChange(of: data.paths) { _, _ in refreshPaths() }
-        .onChange(of: pathSearchKey) { _, _ in refreshPaths() }
-        .onDisappear { data.cancel() }
+        .onChange(of: model.paths) { _, _ in refreshPaths() }
+        .onChange(of: pathSearchQuery) { _, _ in refreshPaths() }
+        .onDisappear { model.cancel() }
         .frame(
             minWidth: 800,
             minHeight: 560,
@@ -59,11 +59,11 @@ struct RelationView: View {
     }
 }
 
-private extension RelationView {
+private extension DependencyPathsView {
     var sidebar: some View {
         VStack(spacing: 0) {
-            SearchFieldChrome(text: $data.searchKey) {
-                TextField("Search Modules", text: $data.searchKey)
+            SearchFieldContainer(text: $model.searchQuery) {
+                TextField("Search Modules", text: $model.searchQuery)
                     .textFieldStyle(.plain)
                     .focused($isModuleSearchFocused)
             }
@@ -80,13 +80,13 @@ private extension RelationView {
 
     @ViewBuilder
     var sidebarContent: some View {
-        if data.showNames.allSatisfy(\.1.isEmpty) {
+        if model.candidateGroups.allSatisfy(\.1.isEmpty) {
             ContentUnavailableView("No Modules", systemImage: "magnifyingglass")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
-                    ForEach(data.showNames, id: \.group) { group in
+                    ForEach(model.candidateGroups, id: \.group) { group in
                         if !group.1.isEmpty {
                             VStack(alignment: .leading, spacing: 4) {
                                 (Text(LocalizedStringKey(group.0.rawValue)) + Text(": \(group.1.count)"))
@@ -95,8 +95,8 @@ private extension RelationView {
                                     .padding(.horizontal, 12)
 
                                 ForEach(group.1, id: \.pod) { node in
-                                    RelationCandidateRow(node: node, isSelected: data.selected === node.pod) {
-                                        data.select(group.0, node.pod)
+                                    DependencyPathCandidateRow(node: node, isSelected: model.selectedPod === node.pod) {
+                                        model.select(group.0, node.pod)
                                     }
                                 }
                             }
@@ -113,38 +113,38 @@ private extension RelationView {
             VStack(alignment: .leading, spacing: 10) {
                 detailTitle
 
-                if data.selected != nil {
-                    if let summary = data.summary {
+                if model.selectedPod != nil {
+                    if let summary = model.summary {
                         summaryView(summary)
                     }
 
-                    searchField("Search Paths", text: $pathSearchKey)
+                    searchField("Search Paths", text: $pathSearchQuery)
                         .frame(maxWidth: .infinity)
 
-                    if data.isPathSearchLimited || data.loadsAllPaths {
+                    if model.isPathSearchLimited || model.loadsAllPaths {
                         Toggle(
                             "Load All Paths",
                             isOn: Binding(
-                                get: { data.loadsAllPaths },
-                                set: { data.setLoadsAllPaths($0) }
+                                get: { model.loadsAllPaths },
+                                set: { model.setLoadsAllPaths($0) }
                             )
                         )
                         .toggleStyle(.switch)
                     }
 
-                    if !data.paths.isEmpty {
-                        Text(pathSearchKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                             ? "Total: \(data.paths.count) path(s)"
-                             : "Total: \(filteredPaths.count) / \(data.paths.count) path(s)")
+                    if !model.paths.isEmpty {
+                        Text(pathSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                             ? "Total: \(model.paths.count) path(s)"
+                             : "Total: \(filteredPaths.count) / \(model.paths.count) path(s)")
                             .foregroundColor(.secondary)
 
-                        if data.isPathSearchLimited {
-                            Text("Showing the first \(RelationTreeData.maxPathCount) shortest paths. Use search to narrow the result.")
+                        if model.isPathSearchLimited {
+                            Text("Showing the first \(DependencyPathsModel.maxPathCount) shortest paths. Use search to narrow the result.")
                                 .foregroundColor(.secondary)
                         }
                     }
 
-                    if data.isReleationLoading, !data.paths.isEmpty {
+                    if model.isLoadingPaths, !model.paths.isEmpty {
                         ProgressView("Loading")
                             .controlSize(.small)
                     }
@@ -162,7 +162,7 @@ private extension RelationView {
 
     @ViewBuilder
     var detailTitle: some View {
-        if let selected = data.selected {
+        if let selected = model.selectedPod {
             Text("The connection between **\(pod.name)** and **\(selected.name)** is as follows")
                 .font(.body)
                 .foregroundColor(.primary)
@@ -175,7 +175,7 @@ private extension RelationView {
         }
     }
 
-    func summaryView(_ summary: RelationSummary) -> some View {
+    func summaryView(_ summary: DependencyPathSummary) -> some View {
         HStack(spacing: 12) {
             summaryItem("Subgraph Nodes", value: summary.nodeCount)
             summaryItem("Subgraph Edges", value: summary.edgeCount)
@@ -199,14 +199,14 @@ private extension RelationView {
     }
 
     func searchField(_ title: LocalizedStringKey, text: Binding<String>) -> some View {
-        SearchFieldChrome(text: text) {
+        SearchFieldContainer(text: text) {
             TextField(title, text: text).textFieldStyle(.plain)
         }
     }
 
     func refreshPaths() {
-        let key = pathSearchKey.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let paths = data.paths.enumerated().map { (offset: $0.offset, path: $0.element) }
+        let key = pathSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let paths = model.paths.enumerated().map { (offset: $0.offset, path: $0.element) }
         guard !key.isEmpty else { filteredPaths = paths; return }
 
         filteredPaths = paths.filter { item in
@@ -218,13 +218,13 @@ private extension RelationView {
 
     @ViewBuilder
     var detailContent: some View {
-        if data.selected == nil {
+        if model.selectedPod == nil {
             ContentUnavailableView("Select a Module", systemImage: "point.3.connected.trianglepath.dotted")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if data.isReleationLoading, data.paths.isEmpty {
+        } else if model.isLoadingPaths, model.paths.isEmpty {
             ProgressView("Loading")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if data.paths.isEmpty {
+        } else if model.paths.isEmpty {
             ContentUnavailableView("No dependency path found", systemImage: "point.3.connected.trianglepath.dotted")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if filteredPaths.isEmpty {
@@ -279,21 +279,21 @@ private extension RelationView {
     }
 }
 
-private struct RelationCandidateRow: View {
+private struct DependencyPathCandidateRow: View {
     let node: (pod: Pod, indices: Set<String.Index>?)
     let isSelected: Bool
     let onSelect: () -> Void
 
     var body: some View {
         Button(action: onSelect) {
-            NodeViewInfoHelper.name(node)
+            ModuleNameView(name: node.pod.name, matchIndices: node.indices)
                 .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
                 .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
                 .padding(.horizontal, 10)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .modifier(RowHighlight(isSelected: isSelected))
+        .modifier(RowHighlightModifier(isSelected: isSelected))
         .padding(.horizontal, 8)
     }
 }
