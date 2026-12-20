@@ -82,6 +82,17 @@
         }
       }
     },
+    "Back to Previous Module" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回上一个模块"
+          }
+        }
+      }
+    },
     "Bookmark" : {
       "localizations" : {
         "en" : {
@@ -94,17 +105,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "书签"
-          }
-        }
-      }
-    },
-    "Back to Previous Module" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "返回上一个模块"
           }
         }
       }
@@ -216,6 +216,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清理缓存"
+          }
+        }
+      }
+    },
+    "Clear Search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空搜索"
           }
         }
       }
@@ -878,7 +889,6 @@
 
     },
     "Git Source" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1155,6 +1165,17 @@
         }
       }
     },
+    "Next Match" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一个匹配"
+          }
+        }
+      }
+    },
     "No branch tag or commit specified, automatic checkout commit: %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1418,6 +1439,17 @@
         }
       }
     },
+    "Previous Match" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一个匹配"
+          }
+        }
+      }
+    },
     "Recursive" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1436,7 +1468,15 @@
       }
     },
     "Repository" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仓库"
+          }
+        }
+      }
     },
     "Requiring Modules" : {
       "extractionState" : "manual",
@@ -1495,6 +1535,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已写入缓存文件"
+          }
+        }
+      }
+    },
+    "Search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索"
           }
         }
       }

@@ -67,16 +67,7 @@ import SwiftUI
     @ViewBuilder
     private static func countBadge(_ row: NodeTreeRow) -> some View {
         if row.count > 0 {
-            Text("\(row.count)")
-                .font(.system(size: 10, weight: .medium))
-                .monospacedDigit()
-                .fixedSize()
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background {
-                    Capsule().fill(Color.primary.opacity(0.06))
-                }
+            NodeTag(value: "\(row.count)", role: .count)
         }
     }
 
@@ -108,16 +99,40 @@ import SwiftUI
     @ViewBuilder
     static func versionTag(_ version: String?) -> some View {
         if let version, !version.isEmpty {
-            Text(version.trimmingCharacters(in: .whitespacesAndNewlines.union(.init(charactersIn: "()"))))
-                .font(.system(size: 10, weight: .medium))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(Color.primary.opacity(0.045), in: Capsule())
-                .help(version)
+            NodeTag(
+                value: version.trimmingCharacters(in: .whitespacesAndNewlines.union(.init(charactersIn: "()"))),
+                role: .version
+            )
+            .help(version)
+        }
+    }
+}
+
+private struct NodeTag: View {
+    enum Role { case count, version }
+
+    @Environment(\.colorScheme) private var colorScheme
+    let value: String
+    let role: Role
+
+    var body: some View {
+        Text(value)
+            .font(.system(size: 10, weight: .medium))
+            .monospacedDigit()
+            .foregroundStyle(foreground)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background((role == .count ? Color.blue : Color.teal).opacity(0.1), in: Capsule())
+    }
+
+    private var foreground: Color {
+        switch (role, colorScheme) {
+        case (.count, .light): Color(red: 0.22, green: 0.39, blue: 0.65)
+        case (.count, _): Color(red: 0.52, green: 0.69, blue: 0.91)
+        case (.version, .light): Color(red: 0.14, green: 0.43, blue: 0.46)
+        case (.version, _): Color(red: 0.48, green: 0.77, blue: 0.8)
         }
     }
 }

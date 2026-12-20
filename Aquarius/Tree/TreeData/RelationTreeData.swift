@@ -412,7 +412,7 @@ struct RelationEdge: Hashable {
     }
 
     func select(_ group: DisplaySectionGroupType, _ pod: Pod) {
-        guard pod != selected else { return }
+        guard pod.name != start.name, pod != selected else { return }
         loadsAllPaths = false
         loadPaths(group: group, pod: pod, loadsAllPaths: false, clearsExistingResult: true)
     }
@@ -591,16 +591,18 @@ private extension RelationTreeData {
         }
 
         if searchKey.isEmpty {
-            showNames = tmpShowNodes.map { ($0.0, $0.1.map { ($0, Set<String.Index>?.none) }) }
+            showNames = tmpShowNodes.map { group, pods in
+                (group, pods.compactMap { pod -> (Pod, Set<String.Index>?)? in
+                    guard pod.name != start.name else { return nil }
+                    return (pod, nil)
+                })
+            }
         } else {
             let lowercasedSearchKey = searchKey.lowercased()
             showNames = tmpShowNodes.compactMap { group, pods in
                 (group, pods.compactMap { pod in
-                    if let indies = pod.lowercasedName.fuzzyMatch(lowercasedSearchKey) {
-                        (pod, indies)
-                    } else {
-                        nil
-                    }
+                    guard pod.name != start.name else { return nil }
+                    return pod.lowercasedName.fuzzyMatch(lowercasedSearchKey).map { (pod, $0) }
                 })
             }
         }

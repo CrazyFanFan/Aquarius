@@ -70,7 +70,7 @@ private extension PodspecView {
     func gitView(for spec: TreeData.GitSpec) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             headerView(
-                title: "Git Source",
+                title: Text("Git Source"),
                 subtitle: spec.gitURLString,
                 systemImage: "point.3.connected.trianglepath.dotted"
             )
@@ -131,7 +131,7 @@ private extension PodspecView {
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             headerView(
-                title: spec.url.lastPathComponent.isEmpty ? "Podspec" : spec.url.lastPathComponent,
+                title: Text(spec.url.lastPathComponent.isEmpty ? "Podspec" : spec.url.lastPathComponent),
                 subtitle: spec.url.deletingLastPathComponent().path,
                 systemImage: "doc.text"
             )
@@ -212,7 +212,7 @@ private extension PodspecView {
         }
     }
 
-    func headerView(title: String, subtitle: String, systemImage: String) -> some View {
+    func headerView(title: Text, subtitle: String, systemImage: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: systemImage)
                 .font(.title3)
@@ -220,7 +220,7 @@ private extension PodspecView {
                 .frame(width: 24, height: 24)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(title)
+                title
                     .font(.headline)
                     .lineLimit(1)
 
@@ -271,6 +271,7 @@ private extension PodspecView {
             .overlay {
                 RoundedRectangle(cornerRadius: 8)
                     .stroke(Color.secondary.opacity(0.14), lineWidth: 1)
+                    .allowsHitTesting(false)
             }
     }
 
@@ -299,14 +300,10 @@ private extension PodspecView {
                 Image(systemName: "magnifyingglass")
                     .foregroundColor(.secondary)
 
-                TextField(text: $podspecSearchText) {
-                    Text(verbatim: "Search")
+                PodspecSearchField(text: $podspecSearchText) { direction in
+                    navigateSearch(direction: direction)
                 }
-                    .textFieldStyle(.plain)
-                    .onSubmit {
-                        guard !podspecSearchText.isEmpty else { return }
-                        navigateSearch(direction: 1)
-                    }
+                .frame(maxWidth: .infinity)
 
                 if !podspecSearchText.isEmpty {
                     Button {
@@ -316,7 +313,8 @@ private extension PodspecView {
                             .foregroundColor(.secondary)
                     }
                     .buttonStyle(.plain)
-                    .help(Text(verbatim: "Clear Search"))
+                    .help("Clear Search")
+                    .accessibilityLabel("Clear Search")
                 }
             }
             .padding(.horizontal, 8)
@@ -334,7 +332,8 @@ private extension PodspecView {
             .buttonStyle(.borderless)
             .controlSize(.small)
             .disabled(podspecSearchText.isEmpty)
-            .help(Text(verbatim: "Previous Match"))
+            .help("Previous Match")
+            .accessibilityLabel("Previous Match")
 
             Button {
                 navigateSearch(direction: 1)
@@ -345,7 +344,8 @@ private extension PodspecView {
             .buttonStyle(.borderless)
             .controlSize(.small)
             .disabled(podspecSearchText.isEmpty)
-            .help(Text(verbatim: "Next Match"))
+            .help("Next Match")
+            .accessibilityLabel("Next Match")
         }
         .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
     }
