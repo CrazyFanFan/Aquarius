@@ -142,7 +142,13 @@ private struct TreeListContent: View {
     @Binding var relationNode: TreeNode?
 
     var body: some View {
-        if useTable {
+        if treeData.visibleSnapshot.rows.isEmpty, treeData.lock == nil {
+            ProgressView("Loading").frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if treeData.visibleSnapshot.rows.isEmpty {
+            ContentUnavailableView("No Modules", systemImage: "magnifyingglass",
+                                   description: Text("Try a different search or display option."))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if useTable {
             tableContent()
         } else {
             singleColumn()
@@ -157,7 +163,9 @@ private struct TreeListContent: View {
 
         return Table(rows) {
             TableColumn("Nodes") { row in
-                NodeView(row: row, ignoresDepth: ignoresDepth, isSelected: navigation.isSelected(row)) {
+                NodeView(row: row, ignoresDepth: ignoresDepth, isSelected: navigation.isSelected(row), onInspect: {
+                    navigation.selectFromTree(row.node.pod, rowID: row.id, rows: treeData.visibleSnapshot.rows)
+                }) {
                     expand(row.node)
                 }
                 .equatable()
@@ -189,7 +197,9 @@ private struct TreeListContent: View {
                         pinnedViews: []
                     ) {
                         ForEach(rows) { row in
-                            NodeView(row: row, ignoresDepth: ignoresDepth, isSelected: navigation.isSelected(row)) {
+                            NodeView(row: row, ignoresDepth: ignoresDepth, isSelected: navigation.isSelected(row), onInspect: {
+                                navigation.selectFromTree(row.node.pod, rowID: row.id, rows: treeData.visibleSnapshot.rows)
+                            }) {
                                 expand(row.node)
                             }
                                 .equatable()
@@ -227,7 +237,7 @@ private struct TreeColumnHeader: View {
     var body: some View {
         HStack {
             Text("Nodes")
-                .padding(.leading, 22)
+                .padding(.leading, NodeTreeGuides.disclosureWidth + NodeTreeGuides.contentSpacing)
             Spacer()
         }
         .font(.caption)

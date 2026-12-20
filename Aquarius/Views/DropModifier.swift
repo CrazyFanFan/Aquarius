@@ -52,7 +52,7 @@ private extension DropModifier {
 
     func addItem(with url: URL) {
         guard url.lastPathComponent == "Podfile.lock" else {
-            errorMessage = "Please open a Podfile.lock file."
+            errorMessage = String(localized: "Please open a Podfile.lock file.")
             return
         }
 
@@ -63,7 +63,7 @@ private extension DropModifier {
             }
 
             guard let bookmark = BookmarkTool.bookmark(for: url) else {
-                errorMessage = "Aquarius could not get permission to access this file."
+                errorMessage = String(localized: "Aquarius could not get permission to access this file.")
                 return
             }
 
@@ -90,7 +90,7 @@ private extension DropModifier {
 private extension DropModifier {
     private func loadPath(from items: [NSItemProvider]) -> Bool {
         guard let item = items.first(where: { $0.canLoadObject(ofClass: URL.self) }) else {
-            errorMessage = "The dropped item is not a file URL."
+            errorMessage = String(localized: "The dropped item is not a file URL.")
             return false
         }
 
@@ -107,7 +107,7 @@ private extension DropModifier {
                   let url = URL(string: urlString),
                   url.lastPathComponent == "Podfile.lock" else {
                       Task { @MainActor in
-                          errorMessage = "Please drop a Podfile.lock file."
+                          errorMessage = String(localized: "Please drop a Podfile.lock file.")
                       }
                       return
                   }

@@ -9,18 +9,23 @@ import AppKit
 import SwiftUI
 
 struct HighlightedTextView: NSViewRepresentable {
-    let attributedString: NSAttributedString
+    enum Syntax { case ruby, json }
+    @Environment(\.colorScheme) private var colorScheme
+    let contents: String
+    let syntax: Syntax
     let searchText: String
     let searchNavigationToken: Int
     let searchNavigationDirection: Int
 
     init(
-        attributedString: NSAttributedString,
+        contents: String,
+        syntax: Syntax,
         searchText: String = "",
         searchNavigationToken: Int = 0,
         searchNavigationDirection: Int = 1
     ) {
-        self.attributedString = attributedString
+        self.contents = contents
+        self.syntax = syntax
         self.searchText = searchText
         self.searchNavigationToken = searchNavigationToken
         self.searchNavigationDirection = searchNavigationDirection
@@ -71,8 +76,9 @@ struct HighlightedTextView: NSViewRepresentable {
 
         configureWrapping(for: textView, in: scrollView)
 
-        let didUpdateContent = context.coordinator.renderedAttributedString?.isEqual(to: attributedString) != true
+        let didUpdateContent = !context.coordinator.rendering.matches(contents: contents, syntax: syntax, colorScheme: colorScheme)
         if didUpdateContent {
+            let attributedString = context.coordinator.rendering.render(contents: contents, syntax: syntax, colorScheme: colorScheme)
             let selectedRanges = textView.selectedRanges
             textView.textStorage?.setAttributedString(attributedString)
             textView.selectedRanges = selectedRanges.filter { range in
@@ -80,7 +86,6 @@ struct HighlightedTextView: NSViewRepresentable {
                 return nsRange.location != NSNotFound &&
                     nsRange.location + nsRange.length <= attributedString.length
             }
-            context.coordinator.renderedAttributedString = attributedString
         }
 
         let didUpdateSearch = context.coordinator.searchText != searchText
@@ -89,12 +94,13 @@ struct HighlightedTextView: NSViewRepresentable {
             applySearch(
                 in: textView,
                 coordinator: context.coordinator,
-                navigates: didNavigate && !didUpdateSearch,
+                rebuildMatches: didUpdateContent || didUpdateSearch,
+                navigates: didNavigate && !didUpdateSearch && !didUpdateContent,
                 direction: searchNavigationDirection
             )
         }
 
-        (scrollView.verticalRulerView as? LineNumberRulerView)?.refresh()
+        if didUpdateContent { (scrollView.verticalRulerView as? LineNumberRulerView)?.refresh() }
     }
 
     private func configureWrapping(for textView: NSTextView, in scrollView: NSScrollView) {
@@ -108,12 +114,37 @@ struct HighlightedTextView: NSViewRepresentable {
         )
     }
 
-    final class Coordinator {
-        var renderedAttributedString: NSAttributedString?
+    @MainActor final class Coordinator {
+        let rendering = SyntaxHighlightCache()
         var searchText = ""
         var searchNavigationToken = 0
         var selectedMatchIndex = 0
         var matchRanges: [NSRange] = []
+    }
+}
+
+@MainActor final class SyntaxHighlightCache {
+    private var contents: String?
+    private var syntax: HighlightedTextView.Syntax?
+    private var colorScheme: ColorScheme?
+    private var attributedString: NSAttributedString?
+
+    func matches(contents: String, syntax: HighlightedTextView.Syntax, colorScheme: ColorScheme) -> Bool {
+        attributedString != nil && self.contents == contents && self.syntax == syntax && self.colorScheme == colorScheme
+    }
+
+    func render(contents: String, syntax: HighlightedTextView.Syntax, colorScheme: ColorScheme) -> NSAttributedString {
+        if matches(contents: contents, syntax: syntax, colorScheme: colorScheme), let attributedString { return attributedString }
+        let result: NSAttributedString
+        switch syntax {
+        case .ruby: result = RubyDSLHighlightedText.highlight(contents)
+        case .json: result = JSONHighlightedText.highlight(contents) ?? HighlightedTextStyle.plain(contents)
+        }
+        self.contents = contents
+        self.syntax = syntax
+        self.colorScheme = colorScheme
+        attributedString = result
+        return result
     }
 }
 
@@ -279,46 +310,38 @@ private extension HighlightedTextView {
         NSColor.systemOrange.withAlphaComponent(0.45)
     }
 
-    func applySearch(in textView: NSTextView, coordinator: Coordinator, navigates: Bool, direction: Int) {
-        let fullRange = NSRange(location: 0, length: attributedString.length)
-        textView.textStorage?.removeAttribute(.backgroundColor, range: fullRange)
-
+    func applySearch(in textView: NSTextView, coordinator: Coordinator,
+                     rebuildMatches: Bool, navigates: Bool, direction: Int) {
+        guard let layout = textView.layoutManager else { return }
+        let oldRange = coordinator.matchRanges.indices.contains(coordinator.selectedMatchIndex)
+            ? coordinator.matchRanges[coordinator.selectedMatchIndex] : nil
         let didClearSearch = !coordinator.searchText.isEmpty && searchText.isEmpty
         coordinator.searchText = searchText
         coordinator.searchNavigationToken = searchNavigationToken
-        coordinator.matchRanges = searchRanges(in: textView.string, searchText: searchText)
+
+        if rebuildMatches {
+            layout.removeTemporaryAttribute(.backgroundColor, forCharacterRange: NSRange(location: 0, length: textView.string.utf16.count))
+            coordinator.matchRanges = searchRanges(in: textView.string, searchText: searchText)
+            coordinator.selectedMatchIndex = 0
+            for range in coordinator.matchRanges {
+                layout.addTemporaryAttribute(.backgroundColor, value: Self.searchHighlightColor, forCharacterRange: range)
+            }
+        } else if let oldRange {
+            layout.addTemporaryAttribute(.backgroundColor, value: Self.searchHighlightColor, forCharacterRange: oldRange)
+        }
 
         guard !coordinator.matchRanges.isEmpty else {
             coordinator.selectedMatchIndex = 0
-            if didClearSearch {
-                textView.setSelectedRange(NSRange(location: 0, length: 0))
-            }
+            if didClearSearch { textView.setSelectedRange(NSRange(location: 0, length: 0)) }
             return
         }
-
         if navigates {
             let offset = direction >= 0 ? 1 : -1
-            coordinator.selectedMatchIndex = (
-                coordinator.selectedMatchIndex + offset + coordinator.matchRanges.count
-            ) % coordinator.matchRanges.count
-        } else {
-            coordinator.selectedMatchIndex = 0
+            coordinator.selectedMatchIndex = (coordinator.selectedMatchIndex + offset + coordinator.matchRanges.count)
+                % coordinator.matchRanges.count
         }
-
-        for range in coordinator.matchRanges {
-            textView.textStorage?.addAttribute(
-                .backgroundColor,
-                value: Self.searchHighlightColor,
-                range: range
-            )
-        }
-
         let selectedRange = coordinator.matchRanges[coordinator.selectedMatchIndex]
-        textView.textStorage?.addAttribute(
-            .backgroundColor,
-            value: Self.selectedSearchHighlightColor,
-            range: selectedRange
-        )
+        layout.addTemporaryAttribute(.backgroundColor, value: Self.selectedSearchHighlightColor, forCharacterRange: selectedRange)
         textView.setSelectedRange(selectedRange)
         textView.scrollRangeToVisible(selectedRange)
     }

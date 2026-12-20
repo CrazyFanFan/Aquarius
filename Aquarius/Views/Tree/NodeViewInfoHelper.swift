@@ -49,18 +49,10 @@ import SwiftUI
     @ViewBuilder
     private static func disclosureIndicator(_ row: NodeTreeRow, onExpand: @escaping () -> Void) -> some View {
         if row.count > 0 {
-            Button(action: onExpand) {
-                Image(systemName: row.isExpanded ? "chevron.down" : "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(row.isExpanded ? Color.accentColor : Color.secondary)
-                    .frame(width: 14, height: 28)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(row.isExpanded ? Text("Collapse Module") : Text("Expand Module"))
-            .accessibilityValue(Text(row.node.pod.name))
+            NodeDisclosureButton(isExpanded: row.isExpanded, name: row.node.pod.name, onExpand: onExpand)
         } else {
-            Color.clear.frame(width: 14)
+            Color.clear.frame(width: NodeTreeGuides.disclosureWidth, height: NodeTreeGuides.rowHeight)
+                .accessibilityHidden(true)
         }
     }
 
@@ -82,7 +74,7 @@ import SwiftUI
     }
 
     static func nameAndCount(_ row: NodeTreeRow, isIgnoreNodeDeep: Bool, onExpand: @escaping () -> Void = {}) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: NodeTreeGuides.contentSpacing) {
             disclosureIndicator(row, onExpand: onExpand)
             highlight(string: row.node.pod.name, indices: row.indices)
                 .font(.system(size: 13, weight: row.deep == 0 ? .semibold : .regular))
@@ -105,6 +97,29 @@ import SwiftUI
             )
             .help(version)
         }
+    }
+}
+
+private struct NodeDisclosureButton: View {
+    let isExpanded: Bool
+    let name: String
+    let onExpand: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: onExpand) {
+            Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(isExpanded ? Color.accentColor : Color.secondary)
+                .frame(width: NodeTreeGuides.disclosureWidth, height: NodeTreeGuides.rowHeight)
+                .background(Color.primary.opacity(isHovered ? 0.06 : 0), in: RoundedRectangle(cornerRadius: 5))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .help(isExpanded ? Text("Collapse Module") : Text("Expand Module"))
+        .accessibilityLabel(isExpanded ? Text("Collapse Module") : Text("Expand Module"))
+        .accessibilityValue(Text(name))
     }
 }
 

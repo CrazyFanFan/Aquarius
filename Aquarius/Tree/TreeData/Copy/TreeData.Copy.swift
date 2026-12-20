@@ -26,10 +26,12 @@ private struct RecursiveCopyFrame {
 // MARK: - Data Copy
 
 extension TreeData {
-    @MainActor func startCopyStatus(with pod: Pod, and deepMode: CopyingStrategy) {
+    @MainActor func startCopyStatus(with pod: Pod, and deepMode: CopyingStrategy,
+                                  isImpact direction: Bool? = nil, origin: CopyOrigin = .tree) {
         resetCopyStatus()
         isCopying = true
         copyMode = deepMode
+        copyOrigin = origin
         copyResult = nil
         currentCopyingCount = 0
         copyToken = UUID()
@@ -37,7 +39,7 @@ extension TreeData {
         copyTask?.cancel()
         copyProgressTask?.cancel()
 
-        let isImpact = isImpact
+        let isImpact = direction ?? isImpact
         let nameToPodCache = nameToPodCache
         let token = copyToken
         let (progressStream, progressContinuation) = AsyncStream<Int>.makeStream()

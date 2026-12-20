@@ -17,14 +17,14 @@ struct JSONHighlightedText: View {
 
     var body: some View {
         HighlightedTextView(
-            attributedString: highlightedJSON ?? HighlightedTextStyle.plain(contents),
+            contents: contents, syntax: .json,
             searchText: searchText,
             searchNavigationToken: searchNavigationToken,
             searchNavigationDirection: searchNavigationDirection
         )
     }
 
-    private var highlightedJSON: NSAttributedString? {
+    static func highlight(_ contents: String) -> NSAttributedString? {
         guard let data = contents.data(using: .utf8),
               (try? JSONSerialization.jsonObject(with: data)) != nil else {
             return nil
@@ -37,13 +37,13 @@ struct JSONHighlightedText: View {
         var tokenizer = JSONTokenizer(input: contents)
 
         while let token = tokenizer.nextToken() {
-            applyJSONHighlight(token, to: attributed)
+            applyJSONHighlight(token, to: attributed, in: contents)
         }
 
         return attributed
     }
 
-    private func applyJSONHighlight(_ token: JSONToken, to attributed: NSMutableAttributedString) {
+    private static func applyJSONHighlight(_ token: JSONToken, to attributed: NSMutableAttributedString, in contents: String) {
         let range = NSRange(token.range, in: contents)
         attributed.addAttribute(.foregroundColor, value: token.type.color, range: range)
         if token.type.isKey {

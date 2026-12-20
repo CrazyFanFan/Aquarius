@@ -12,14 +12,15 @@ extension TreePane {
 
     @inline(__always) @ViewBuilder func bannerTip(
         _ title: String,
-        _ message: String? = nil
+        _ message: String? = nil,
+        isError: Bool = false
     ) -> some View {
         if let message {
-            bannerTip(title, Text(LocalizedStringKey(message))) {
+            bannerTip(title, Text(message), isError: isError) {
                 EmptyView()
             }
         } else {
-            bannerTip(title) {
+            bannerTip(title, isError: isError) {
                 EmptyView()
             }
         }
@@ -28,11 +29,12 @@ extension TreePane {
     @ViewBuilder func bannerTip(
         _ title: String,
         _ message: Text? = nil,
+        isError: Bool = false,
         @ViewBuilder actions: () -> some View
     ) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "info.circle")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(isError ? Color.red : Color.blue)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(LocalizedStringKey(title))
@@ -61,10 +63,10 @@ extension TreePane {
             .buttonStyle(.borderless)
         }
         .padding(12)
-        .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+        .background((isError ? Color.red : Color.blue).opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
         .overlay {
             RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(Color.orange.opacity(0.12))
+                .strokeBorder((isError ? Color.red : Color.blue).opacity(0.12))
                 .allowsHitTesting(false)
         }
         .padding(.horizontal, 12)
@@ -72,9 +74,9 @@ extension TreePane {
     }
 
     @ViewBuilder func floatingTips() -> some View {
-        switch treeData.copyResult {
-        case .some(.string):
-            floatingTip("Copy success! 🎉 ")
+        switch treeData.copyOrigin == .tree ? treeData.copyResult : nil {
+        case .some(.string), .some(.copied):
+            floatingTip("Copied")
         case .some(.cancelled):
             floatingTip("Copy cancelled")
         default:
@@ -83,19 +85,14 @@ extension TreePane {
     }
 
     @ViewBuilder func floatingTip(_ title: String) -> some View {
-        Text(LocalizedStringKey(title))
-            .font(.callout)
-            .foregroundStyle(.primary)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(.regularMaterial, in: Capsule())
-            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.2 : 0.08), radius: 6, y: 2)
+        StatusToast(message: Text(LocalizedStringKey(title)), symbol: title == "Copy cancelled" ? "minus.circle" : "checkmark.circle")
             .transition(.move(edge: .top).combined(with: .opacity))
             .zIndex(1)
             .task(id: treeData.copyResult) {
-                try? await Task.sleep(nanoseconds: Self.tipsDismissDelay)
+                do { try await Task.sleep(nanoseconds: Self.tipsDismissDelay) }
+                catch { return }
                 switch treeData.copyResult {
-                case .some(.string), .some(.cancelled):
+                case .some(.string), .some(.copied), .some(.cancelled):
                     treeData.copyResult = nil
                 default:
                     break
@@ -104,7 +101,7 @@ extension TreePane {
     }
 
     @MainActor @ViewBuilder func blockingTips() -> some View {
-        if let result = treeData.copyResult {
+        if treeData.copyOrigin == .tree, let result = treeData.copyResult {
             switch result {
             case let .file(url):
                 let message = String(
@@ -113,7 +110,7 @@ extension TreePane {
                 )
                 bannerTip(
                     "Saved to Cache File",
-                    Text(LocalizedStringKey(message))
+                    Text(message)
                 ) {
                     Button("Open") {
                         NSWorkspace.shared.open(url)
@@ -124,7 +121,7 @@ extension TreePane {
                     }
                 }
             case let .failure(string):
-                bannerTip("Copy Failed", string)
+                bannerTip("Copy Failed", string, isError: true)
             default:
                 EmptyView()
             }

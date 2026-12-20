@@ -79,6 +79,11 @@ struct ModuleInspector: View {
             }
         }
         .background(Color(nsColor: .controlBackgroundColor))
+        .overlay(alignment: .top) {
+            InspectorCopyStatus(treeData: treeData)
+                .padding(.top, 44)
+                .padding(.horizontal, 12)
+        }
     }
 }
 
@@ -113,25 +118,14 @@ private struct ModuleInspectorActions: View {
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
             GridRow {
-                Button { copy(.nameOnly) } label: {
-                    Label("Copy Name", systemImage: "doc.on.doc")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                Button { copy(.children) } label: {
-                    Label("Copy Dependencies", systemImage: "list.bullet")
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                ForEach(DependencyCopyAction.allCases.prefix(2)) { action in
+                    copyButton(action)
                 }
             }
             GridRow {
-                Button { copy(.recursive) } label: {
-                    Label("Copy Dependency Tree", systemImage: "list.bullet.indent")
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                ForEach(DependencyCopyAction.allCases.suffix(2)) { action in
+                    copyButton(action)
                 }
-                Button { copy(.pruneRecursive) } label: {
-                    Label("Copy Deduplicated Tree", systemImage: "line.3.horizontal.decrease")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .help("Copy Deduplicated Dependencies")
             }
             GridRow {
                 Button { treeData.showPodspec(of: pod) } label: {
@@ -150,6 +144,14 @@ private struct ModuleInspectorActions: View {
         .controlSize(.small)
     }
 
+    private func copyButton(_ action: DependencyCopyAction) -> some View {
+        Button { copy(action.strategy) } label: {
+            Label { Text(action.title()) } icon: { Image(systemName: action.symbol) }
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .help(Text(action.title()))
+    }
+
     private var hasPodspecSource: Bool {
         let root = String(pod.name.split(separator: "/").first ?? "")
         guard let lock = treeData.lock else { return false }
@@ -158,7 +160,55 @@ private struct ModuleInspectorActions: View {
 
     private func copy(_ strategy: TreeData.CopyingStrategy) {
         treeData.cancelCurrentCopyTask(reportsCancellation: false)
-        treeData.startCopyStatus(with: pod, and: strategy)
+        treeData.startCopyStatus(with: pod, and: strategy, isImpact: false, origin: .inspector)
+    }
+}
+
+private struct InspectorCopyStatus: View {
+    let treeData: TreeData
+
+    var body: some View {
+        if treeData.copyOrigin == .inspector {
+            if treeData.isCopying {
+                HStack {
+                    ProgressView().controlSize(.small)
+                    Text("Copying...")
+                    Spacer()
+                    Button("Cancel Copy") { treeData.cancelCurrentCopyTask() }
+                }
+                .font(.caption)
+                .padding(10)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+            } else if let result = treeData.copyResult {
+                VStack(spacing: 6) {
+                    switch result {
+                    case .string, .copied: StatusToast(message: Text("Copied"))
+                    case .cancelled: StatusToast(message: Text("Copy cancelled"), symbol: "minus.circle")
+                    case let .failure(message): StatusToast(message: Text(message), isError: true)
+                    case let .file(url):
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Saved to Cache File").font(.callout.weight(.medium))
+                            HStack {
+                                Button("Open") { NSWorkspace.shared.open(url) }
+                                Button("Show in Finder") { NSWorkspace.shared.selectFile(url.path, inFileViewerRootedAtPath: "") }
+                                Button("Close") { treeData.copyResult = nil }
+                            }.controlSize(.small)
+                        }
+                        .padding(10)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+                    }
+                }
+                .task(id: result) {
+                    switch result {
+                    case .string, .copied, .cancelled:
+                        do { try await Task.sleep(for: .seconds(3)) }
+                        catch { return }
+                        if treeData.copyResult == result { treeData.copyResult = nil }
+                    default: break
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -250,10 +300,11 @@ private struct ModuleInspectorRelations: View {
                                 .foregroundStyle(.tertiary)
                         }
                         .font(.system(size: 12))
-                        .frame(minHeight: 30)
+                        .frame(minHeight: NodeTreeGuides.rowHeight)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .modifier(RowHighlight(isSelected: false))
                     .disabled(pod == nil)
                 }
             }

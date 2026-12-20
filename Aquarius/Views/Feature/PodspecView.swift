@@ -8,7 +8,9 @@
 import SwiftUI
 
 struct PodspecView: View {
-    @Environment(\.presentationMode) var presentationMode
+    @Environment(\.dismiss) private var dismiss
+    @State private var feedback = OperationFeedback()
+    @State private var searchFocusRequest = 0
 
     var podspec: TreeData.PodspecInfo?
     @State private var reloadedPodspec: TreeData.PodspecInfo?
@@ -24,14 +26,12 @@ struct PodspecView: View {
         Group {
             switch currentPodspec {
             case .none:
-                Text("No Podspec Selected")
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Close") {
-                                presentationMode.wrappedValue.dismiss()
-                            }
-                        }
-                    }
+                VStack {
+                    AuxiliaryPageHeader(title: "Podspec", onClose: { dismiss() }) { EmptyView() }
+                    Divider()
+                    ContentUnavailableView("No Podspec Selected", systemImage: "doc.text.magnifyingglass")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
 
             case let .local(spec):
                 localView(for: spec)
@@ -49,9 +49,10 @@ struct PodspecView: View {
                 gitView(for: spec)
             }
         }
-        .padding()
+        .modifier(FeedbackOverlay(feedback: feedback))
+        .padding(16)
         .frame(
-            minWidth: 900,
+            minWidth: 800,
             idealWidth: 1100,
             maxWidth: 1400,
             minHeight: 600,
@@ -68,7 +69,11 @@ private extension PodspecView {
     }
 
     func gitView(for spec: TreeData.GitSpec) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
+            AuxiliaryPageHeader(title: "Podspec", onClose: { dismiss() }) {
+                Button("Copy Repository URL") { feedback.copy(spec.gitURLString) }
+            }
+            Divider()
             headerView(
                 title: Text("Git Source"),
                 subtitle: spec.gitURLString,
@@ -99,19 +104,7 @@ private extension PodspecView {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .toolbar {
-            ToolbarItemGroup(placement: .automatic) {
-                Button("Copy Path") {
-                    Pasteboard.write(spec.gitURLString)
-                }
-            }
 
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Close") {
-                    presentationMode.wrappedValue.dismiss()
-                }
-            }
-        }
     }
 
     func repoView(for spec: TreeData.RepoSpec) -> some View {
@@ -119,7 +112,7 @@ private extension PodspecView {
             file: spec.podspecFile,
             source: ("Repository", spec.repoGitString),
             copyRepoURLAction: {
-                Pasteboard.write(spec.repoGitString)
+                feedback.copy(spec.repoGitString)
             }
         )
     }
@@ -130,6 +123,23 @@ private extension PodspecView {
         copyRepoURLAction: (() -> Void)? = nil
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
+            AuxiliaryPageHeader(title: "Podspec", onClose: { dismiss() }) {
+                Button { searchFocusRequest += 1 } label: { Image(systemName: "magnifyingglass") }
+                    .keyboardShortcut("f", modifiers: .command)
+                    .help("Search")
+                    .accessibilityLabel("Search")
+                Button("Copy Path") { feedback.copy(spec.url.path) }
+                if let copyRepoURLAction {
+                    Button("Copy Repository URL", action: copyRepoURLAction)
+                }
+                if case let .content(contents) = spec.content {
+                    Button("Copy File Contents") { feedback.copy(contents) }
+                }
+                Button("Show in Finder") {
+                    NSWorkspace.shared.selectFile(spec.url.path, inFileViewerRootedAtPath: "")
+                }
+            }
+            Divider()
             headerView(
                 title: Text(spec.url.lastPathComponent.isEmpty ? "Podspec" : spec.url.lastPathComponent),
                 subtitle: spec.url.deletingLastPathComponent().path,
@@ -146,35 +156,7 @@ private extension PodspecView {
             podspecContentView(for: spec)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .toolbar {
-            ToolbarItemGroup(placement: .automatic) {
-                Button("Copy Path") {
-                    Pasteboard.write(spec.url.path)
-                }
 
-                if let copyRepoURLAction {
-                    Button("Copy Repository URL") {
-                        copyRepoURLAction()
-                    }
-                }
-
-                if case let .content(contents) = spec.content {
-                    Button("Copy File Contents") {
-                        Pasteboard.write(contents)
-                    }
-                }
-
-                Button("Show in Finder") {
-                    NSWorkspace.shared.selectFile(spec.url.path, inFileViewerRootedAtPath: "")
-                }
-            }
-
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Close") {
-                    presentationMode.wrappedValue.dismiss()
-                }
-            }
-        }
     }
 
     @ViewBuilder
@@ -296,38 +278,16 @@ private extension PodspecView {
 
     var previewToolbar: some View {
         HStack(spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundColor(.secondary)
-
-                PodspecSearchField(text: $podspecSearchText) { direction in
-                    navigateSearch(direction: direction)
-                }
-                .frame(maxWidth: .infinity)
-
-                if !podspecSearchText.isEmpty {
-                    Button {
-                        resetSearch()
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .help("Clear Search")
-                    .accessibilityLabel("Clear Search")
-                }
+            SearchFieldChrome(text: $podspecSearchText) {
+                PodspecSearchField(text: $podspecSearchText, onNavigate: { navigateSearch(direction: $0) },
+                                   focusRequest: searchFocusRequest)
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 30)
-            .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
 
             Button {
                 navigateSearch(direction: -1)
             } label: {
                 Image(systemName: "chevron.up")
-                    .frame(width: 14, height: 14)
+                    .frame(width: 28, height: 32)
             }
             .buttonStyle(.borderless)
             .controlSize(.small)
@@ -339,7 +299,7 @@ private extension PodspecView {
                 navigateSearch(direction: 1)
             } label: {
                 Image(systemName: "chevron.down")
-                    .frame(width: 14, height: 14)
+                    .frame(width: 28, height: 32)
             }
             .buttonStyle(.borderless)
             .controlSize(.small)

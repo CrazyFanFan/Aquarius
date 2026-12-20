@@ -8,6 +8,7 @@
 import Quartz
 
 extension TreeData {
+    enum CopyOrigin { case tree, inspector }
     enum CopyingStrategy: Hashable {
         case nameOnly
         case children
@@ -18,6 +19,7 @@ extension TreeData {
     enum CopyResult: Equatable {
         case file(URL)
         case string(String)
+        case copied
         case failure(String)
         case cancelled
     }

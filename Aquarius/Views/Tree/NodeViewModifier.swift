@@ -16,9 +16,6 @@ struct NodeViewModifier: ViewModifier {
     func body(content: Self.Content) -> some View {
         content
             .contentShape(Rectangle())
-            .onTapGesture {
-                onInspect(node)
-            }
             .accessibilityElement(children: .contain)
             .accessibilityAction {
                 onInspect(node)
@@ -37,21 +34,12 @@ private extension NodeViewModifier {
     @MainActor
     @inline(__always)
     func menus(_ pod: Pod) -> some View {
-        typealias MenuItem = (name: String, type: TreeData.CopyingStrategy)
-
-        let menus: [MenuItem] = [
-            ("Copy Name", TreeData.CopyingStrategy.nameOnly),
-            ("Copy Direct Dependencies", .children),
-            ("Copy Dependency Tree", .recursive),
-            ("Copy Deduplicated Dependencies", .pruneRecursive)
-        ]
-
         return Group {
             Text("Copy Operations").font(.headline)
 
-            ForEach(menus, id: \.name) { item in
-                Button(LocalizedStringKey(item.name)) {
-                    copy(with: pod, and: item.type)
+            ForEach(DependencyCopyAction.allCases) { action in
+                Button(action.title(isImpact: treeData.isImpact)) {
+                    copy(with: pod, and: action.strategy)
                 }
             }
 

@@ -8,6 +8,7 @@
       "shouldTranslate" : false
     },
     "%@ " : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -61,6 +62,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aquarius"
+          }
+        }
+      }
+    },
+    "Aquarius could not get permission to access this file." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquarius 无法取得此文件的访问权限。"
           }
         }
       }
@@ -154,6 +166,28 @@
         }
       }
     },
+    "Cache" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缓存"
+          }
+        }
+      }
+    },
+    "Cache Cleared" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缓存已清理"
+          }
+        }
+      }
+    },
     "Cache Location" : {
       "localizations" : {
         "en" : {
@@ -231,6 +265,17 @@
         }
       }
     },
+    "Click to inspect; double-click to expand or collapse." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单击查看详情，双击展开或收起。"
+          }
+        }
+      }
+    },
     "Close" : {
       "localizations" : {
         "en" : {
@@ -303,6 +348,17 @@
         }
       }
     },
+    "Copied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已复制"
+          }
+        }
+      }
+    },
     "Copy" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -370,6 +426,7 @@
       }
     },
     "Copy Deduplicated Dependencies" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -381,6 +438,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制去重依赖"
+          }
+        }
+      }
+    },
+    "Copy Deduplicated Dependent Tree" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制去重被依赖树"
           }
         }
       }
@@ -419,6 +487,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制依赖树"
+          }
+        }
+      }
+    },
+    "Copy Dependent Tree" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制被依赖树"
+          }
+        }
+      }
+    },
+    "Copy Dependents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制被依赖"
           }
         }
       }
@@ -598,6 +688,17 @@
         }
       }
     },
+    "Default Browsing Direction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认浏览方向"
+          }
+        }
+      }
+    },
     "Default Settings" : {
       "localizations" : {
         "en" : {
@@ -610,6 +711,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "默认设置"
+          }
+        }
+      }
+    },
+    "Default Sort Order" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认排序"
           }
         }
       }
@@ -786,6 +898,28 @@
         }
       }
     },
+    "Failed to clear cache." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缓存清理失败。"
+          }
+        }
+      }
+    },
+    "Failed to copy text." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制失败。"
+          }
+        }
+      }
+    },
     "Failed to copy visible nodes." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -881,6 +1015,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文件"
+          }
+        }
+      }
+    },
+    "General" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通用"
           }
         }
       }
@@ -1045,7 +1190,19 @@
         }
       }
     },
+    "List Style" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列表样式"
+          }
+        }
+      }
+    },
     "List view style" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1387,7 +1544,32 @@
         }
       }
     },
+    "Please drop a Podfile.lock file." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请拖入 Podfile.lock 文件。"
+          }
+        }
+      }
+    },
+    "Please open a Podfile.lock file." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择 Podfile.lock 文件。"
+          }
+        }
+      }
+    },
     "Podfile.lock" : {
+
+    },
+    "Podspec" : {
 
     },
     "Podspec preview is not available for Git sources." : {
@@ -1738,6 +1920,17 @@
         }
       }
     },
+    "Show Submodules by Default" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认显示子模块"
+          }
+        }
+      }
+    },
     "Show Subspecies" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1887,6 +2080,7 @@
       }
     },
     "Subspecies:" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1936,6 +2130,17 @@
         }
       }
     },
+    "Table" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表格"
+          }
+        }
+      }
+    },
     "Tag" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1964,6 +2169,17 @@
         }
       }
     },
+    "Temporary Folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "临时目录"
+          }
+        }
+      }
+    },
     "The connection between **%@** and **%@** is as follows" : {
       "localizations" : {
         "en" : {
@@ -1976,6 +2192,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "**%1$@** 和 **%2$@** 之间关联如下"
+          }
+        }
+      }
+    },
+    "The dropped item is not a file URL." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖入的项目不是文件。"
           }
         }
       }
@@ -2056,6 +2283,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "子树过大，写到了缓存文件中，文件路径已经复制到剪贴板。\n文件路径: %@"
+          }
+        }
+      }
+    },
+    "Tree List" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "树列表"
+          }
+        }
+      }
+    },
+    "Try a different search or display option." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "试试其他搜索词或显示选项。"
+          }
+        }
+      }
+    },
+    "Unable to Open Cache Folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开缓存目录"
           }
         }
       }

@@ -29,7 +29,7 @@
 /* Begin PBXFileReference section */
 		1951EF075364A96ECB20A7F6BB2D5994 /* Persistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Persistence.swift; sourceTree = "<group>"; };
 		31C0D31171741D4D80905B5C97528737 /* GlobalState.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GlobalState.swift; sourceTree = "<group>"; };
-		4C219A956759AA52DDD3B65C58D3C2D8 /* Aquarius.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = Aquarius.entitlements; path = DataAndConfig/CoreData/Aquarius.entitlements; sourceTree = "<group>"; };
+		4C219A956759AA52DDD3B65C58D3C2D8 /* Aquarius.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = Aquarius.entitlements; path = Aquarius.entitlements; sourceTree = "<group>"; };
 		56BB9BB4E09AE79EADFB516F72675D3D /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		59DB8F7518BF9682BD13E755C29CA482 /* LockBookmark+.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LockBookmark+.swift"; sourceTree = "<group>"; };
 		63142D762ADD8BEF0026F245 /* LockBookmark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockBookmark.swift; sourceTree = "<group>"; };

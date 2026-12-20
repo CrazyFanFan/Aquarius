@@ -8,31 +8,51 @@
 import SwiftUI
 
 struct RelationView: View {
-    @Environment(\.presentationMode) var presentationMode
+    @Environment(\.dismiss) private var dismiss
+    @State private var feedback = OperationFeedback()
+    @FocusState private var isModuleSearchFocused: Bool
 
     var pod: Pod
 
     @State var data: RelationTreeData
     @State private var pathSearchKey = ""
+    @State private var filteredPaths: [(offset: Int, path: [String])] = []
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 0) {
+            AuxiliaryPageHeader(title: "Dependency Paths", onClose: { dismiss() }) {
+                Button { isModuleSearchFocused = true } label: { Image(systemName: "magnifyingglass") }
+                    .keyboardShortcut("f", modifiers: .command)
+                    .help("Search Modules")
+                    .accessibilityLabel("Search Modules")
+                Toggle("Show Related Nodes Only", isOn: $data.associatedOnly)
+                    .toggleStyle(.checkbox)
+                Button("Copy All") {
+                    feedback.copy(data.paths.map { $0.joined(separator: "\n") }.joined(separator: "\n- - - - - -\n"))
+                }
+                .disabled(data.paths.isEmpty)
+                Button("Copy Deduplicated") {
+                    feedback.copy(data.paths.reduce(into: Set<String>()) { $0.formUnion($1) }.sorted().joined(separator: "\n"))
+                }
+                .disabled(data.paths.isEmpty)
+            }
+            .padding(.horizontal, 16)
+            Divider()
+            HSplitView {
                 sidebar
-                Divider()
-                detail
+                detail.frame(minWidth: 480)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .layoutPriority(1)
 
-            Divider()
-
-            bottomBar
-                .layoutPriority(1)
         }
+        .modifier(FeedbackOverlay(feedback: feedback))
+        .onAppear { refreshPaths() }
+        .onChange(of: data.paths) { _, _ in refreshPaths() }
+        .onChange(of: pathSearchKey) { _, _ in refreshPaths() }
         .onDisappear { data.cancel() }
         .frame(
-            minWidth: 900,
+            minWidth: 800,
             minHeight: 560,
             alignment: .center
         )
@@ -42,7 +62,11 @@ struct RelationView: View {
 private extension RelationView {
     var sidebar: some View {
         VStack(spacing: 0) {
-            searchField("Search Modules", text: $data.searchKey)
+            SearchFieldChrome(text: $data.searchKey) {
+                TextField("Search Modules", text: $data.searchKey)
+                    .textFieldStyle(.plain)
+                    .focused($isModuleSearchFocused)
+            }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
 
@@ -50,13 +74,13 @@ private extension RelationView {
 
             sidebarContent
         }
-        .frame(width: 300)
+        .frame(minWidth: 240, idealWidth: 280, maxWidth: 360)
         .frame(maxHeight: .infinity)
     }
 
     @ViewBuilder
     var sidebarContent: some View {
-        if !data.searchKey.isEmpty, data.showNames.allSatisfy(\.1.isEmpty) {
+        if data.showNames.allSatisfy(\.1.isEmpty) {
             ContentUnavailableView("No Modules", systemImage: "magnifyingglass")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
@@ -71,12 +95,9 @@ private extension RelationView {
                                     .padding(.horizontal, 12)
 
                                 ForEach(group.1, id: \.pod) { node in
-                                    Button {
-                                        data.select(group.0, node.0)
-                                    } label: {
-                                        sidebarRow(node)
+                                    RelationCandidateRow(node: node, isSelected: data.selected === node.pod) {
+                                        data.select(group.0, node.pod)
                                     }
-                                    .buttonStyle(.plain)
                                 }
                             }
                         }
@@ -85,26 +106,6 @@ private extension RelationView {
                 .padding(.vertical, 10)
             }
         }
-    }
-
-    func sidebarRow(_ node: (pod: Pod, indices: Set<String.Index>?)) -> some View {
-        let isSelected = data.selected == node.pod
-
-        return NodeViewInfoHelper.name(node)
-            .fontWeight(isSelected ? .semibold : .regular)
-            .foregroundColor(isSelected ? .primary : .primary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 5)
-            .padding(.horizontal, 12)
-            .background(
-                isSelected ? Color.accentColor.opacity(0.14) : Color.clear,
-                in: RoundedRectangle(cornerRadius: 8)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(isSelected ? Color.accentColor.opacity(0.45) : Color.clear, lineWidth: 1)
-            )
-            .contentShape(Rectangle())
     }
 
     var detail: some View {
@@ -182,7 +183,7 @@ private extension RelationView {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
     }
 
     func summaryItem(_ title: LocalizedStringKey, value: Int) -> some View {
@@ -194,67 +195,21 @@ private extension RelationView {
                 .font(.headline)
                 .foregroundColor(.primary)
         }
-        .frame(minWidth: 110, alignment: .leading)
-    }
-
-    var bottomBar: some View {
-        HStack {
-            Toggle("Show Related Nodes Only", isOn: $data.associatedOnly)
-
-            Button("Copy All") {
-                Pasteboard.write(data.paths.map { $0.joined(separator: "\n") }.joined(separator: "\n- - - - - -\n"))
-            }
-
-            Button("Copy Deduplicated") {
-                Pasteboard.write(
-                    data.paths
-                        .reduce(into: Set<String>()) { $0.formUnion($1) }
-                        .sorted()
-                        .joined(separator: "\n")
-                )
-            }
-
-            Spacer()
-
-            Button("Close") {
-                presentationMode.wrappedValue.dismiss()
-            }
-            .keyboardShortcut(.cancelAction)
-        }
-        .padding()
-        .frame(minHeight: 52)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     func searchField(_ title: LocalizedStringKey, text: Binding<String>) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass")
-                .foregroundColor(.secondary)
-
-            TextField(title, text: text)
-                .textFieldStyle(.plain)
-
-            if !text.wrappedValue.isEmpty {
-                Button {
-                    text.wrappedValue = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundColor(.secondary)
-                }
-                .buttonStyle(.plain)
-            }
+        SearchFieldChrome(text: text) {
+            TextField(title, text: text).textFieldStyle(.plain)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .frame(minHeight: 30)
-        .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
     }
 
-    var filteredPaths: [(offset: Int, path: [String])] {
+    func refreshPaths() {
         let key = pathSearchKey.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let paths = data.paths.enumerated().map { (offset: $0.offset, path: $0.element) }
-        guard !key.isEmpty else { return paths }
+        guard !key.isEmpty else { filteredPaths = paths; return }
 
-        return paths.filter { item in
+        filteredPaths = paths.filter { item in
             item.path.contains { name in
                 name.lowercased().contains(key)
             }
@@ -299,7 +254,7 @@ private extension RelationView {
                 Spacer()
 
                 Button("Copy") {
-                    Pasteboard.write(path.joined(separator: "\n"))
+                    feedback.copy(path.joined(separator: "\n"))
                 }
                 .buttonStyle(.borderless)
             }
@@ -312,7 +267,7 @@ private extension RelationView {
                         .selectionDisabled(false)
                         .contextMenu {
                             Button("Copy") {
-                                Pasteboard.write(name)
+                                feedback.copy(name)
                             }
                         }
 
@@ -321,5 +276,24 @@ private extension RelationView {
             }
         }
         .padding(.top, 8)
+    }
+}
+
+private struct RelationCandidateRow: View {
+    let node: (pod: Pod, indices: Set<String.Index>?)
+    let isSelected: Bool
+    let onSelect: () -> Void
+
+    var body: some View {
+        Button(action: onSelect) {
+            NodeViewInfoHelper.name(node)
+                .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                .padding(.horizontal, 10)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .modifier(RowHighlight(isSelected: isSelected))
+        .padding(.horizontal, 8)
     }
 }

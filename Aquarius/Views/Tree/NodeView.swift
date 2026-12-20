@@ -12,9 +12,10 @@ struct NodeView: View, Equatable {
     let row: NodeTreeRow
     let ignoresDepth: Bool
     var isSelected = false
+    var onInspect: () -> Void = {}
     var onExpand: () -> Void = {}
 
-    @State private var isHovered = false
+    private static let horizontalPadding: CGFloat = 10
 
     var body: some View {
         NodeViewInfoHelper.nameAndCount(
@@ -22,23 +23,30 @@ struct NodeView: View, Equatable {
             isIgnoreNodeDeep: ignoresDepth,
             onExpand: onExpand
         )
-        .frame(minHeight: 32)
+        .frame(minHeight: NodeTreeGuides.rowHeight)
         .background {
             NodeTreeGuides(guides: ignoresDepth ? [] : row.guides)
         }
-        .padding(.horizontal, 10)
-        .background {
-            RoundedRectangle(cornerRadius: 6)
-                .fill(Color.accentColor.opacity(isSelected ? 0.14 : (isHovered ? 0.06 : 0)))
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 6)
-                .strokeBorder(Color.accentColor.opacity(isSelected ? 0.2 : 0), lineWidth: 1)
-                .allowsHitTesting(false)
-        }
+        .padding(.horizontal, Self.horizontalPadding)
+        .modifier(RowHighlight(isSelected: isSelected))
         .contentShape(Rectangle())
-        .onHover { isHovered = $0 }
+        .help(row.count > 0 ? Text("Click to inspect; double-click to expand or collapse.") : Text("Select a Module"))
+        .simultaneousGesture(SpatialTapGesture().onEnded { value in
+            guard !isDisclosureHit(value.location) else { return }
+            onInspect()
+        })
+        .simultaneousGesture(SpatialTapGesture(count: 2).onEnded { value in
+            guard !isDisclosureHit(value.location) else { return }
+            onInspect()
+            if row.count > 0 { onExpand() }
+        })
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+
+    private func isDisclosureHit(_ point: CGPoint) -> Bool {
+        guard row.count > 0 else { return false }
+        let start = Self.horizontalPadding + NodeTreeGuides.contentInset(depth: row.deep, ignoresDepth: ignoresDepth)
+        return point.x >= start && point.x < start + NodeTreeGuides.disclosureWidth
     }
 
     nonisolated static func == (lhs: NodeView, rhs: NodeView) -> Bool {

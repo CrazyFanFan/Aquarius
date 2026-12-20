@@ -12,10 +12,10 @@ import Foundation
 @MainActor enum Pasteboard {
     private static let pasteboard = NSPasteboard.general
 
-    static func write(_ string: String) {
-        autoreleasepool {
+    @discardableResult static func write(_ string: String) -> Bool {
+        return autoreleasepool {
             pasteboard.declareTypes([.string], owner: nil)
-            pasteboard.setString(string, forType: .string)
+            return pasteboard.setString(string, forType: .string)
         }
     }
 

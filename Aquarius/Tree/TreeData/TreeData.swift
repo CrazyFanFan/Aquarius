@@ -74,6 +74,7 @@ extension String {
     var currentCopyingCount: Int = 0
     var isCopying: Bool = false
     var copyMode: CopyingStrategy?
+    var copyOrigin: CopyOrigin = .tree
     @ObservationIgnored var copyTask: Task<CopyResult, Never>?
     @ObservationIgnored var copyProgressTask: Task<Void, Never>?
     @ObservationIgnored var copyToken = UUID()

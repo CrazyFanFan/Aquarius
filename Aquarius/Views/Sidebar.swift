@@ -25,7 +25,7 @@ struct Sidebar: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var session: AppSession
 
-    @State private var isPresented: Bool = false
+    @Environment(\.openSettings) private var openSettings
     @State private var didRunInitialUpdate = false
 
     var body: some View {
@@ -47,14 +47,11 @@ struct Sidebar: View {
         .navigationTitle("Files")
         .toolbar {
             Button {
-                isPresented.toggle()
+                openSettings()
             } label: {
                 Image(systemName: "gearshape")
             }
             .help("Global Settings")
-            .popover(isPresented: $isPresented) {
-                AquariusSettings(settings: settings)
-            }
         }
         .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 240)
         .onAppear {

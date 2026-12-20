@@ -12,7 +12,7 @@ import AppKit
 
     deinit { task?.cancel() }
 
-    func copy(nodes: [TreeNode], onFailure: @escaping @MainActor () -> Void = {}) {
+    func copy(nodes: [TreeNode], onSuccess: @escaping @MainActor () -> Void = {}, onFailure: @escaping @MainActor () -> Void = {}) {
         task?.cancel()
         generation &+= 1
         let request = generation
@@ -35,7 +35,8 @@ import AppKit
                 }
                 guard !Task.isCancelled, let self, self.generation == request,
                       self.pasteboard.changeCount == changeCount else { return }
-                if !Pasteboard.write(data, to: self.pasteboard) { onFailure() }
+                if Pasteboard.write(data, to: self.pasteboard) { onSuccess() }
+                else { onFailure() }
             } catch is CancellationError {
                 // Superseded requests must not publish data or show a failure.
             } catch {

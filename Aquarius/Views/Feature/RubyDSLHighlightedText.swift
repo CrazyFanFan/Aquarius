@@ -16,14 +16,14 @@ struct RubyDSLHighlightedText: View {
 
     var body: some View {
         HighlightedTextView(
-            attributedString: highlightedRubyDSL,
+            contents: contents, syntax: .ruby,
             searchText: searchText,
             searchNavigationToken: searchNavigationToken,
             searchNavigationDirection: searchNavigationDirection
         )
     }
 
-    private var highlightedRubyDSL: NSAttributedString {
+    static func highlight(_ contents: String) -> NSAttributedString {
         let attributed = NSMutableAttributedString(
             string: contents,
             attributes: HighlightedTextStyle.baseAttributes
@@ -31,13 +31,13 @@ struct RubyDSLHighlightedText: View {
         var tokenizer = RubyDSLTokenizer(input: contents)
 
         while let token = tokenizer.nextToken() {
-            applyRubyDSLHighlight(token, to: attributed)
+            applyRubyDSLHighlight(token, to: attributed, in: contents)
         }
 
         return attributed
     }
 
-    private func applyRubyDSLHighlight(_ token: RubyDSLToken, to attributed: NSMutableAttributedString) {
+    private static func applyRubyDSLHighlight(_ token: RubyDSLToken, to attributed: NSMutableAttributedString, in contents: String) {
         let range = NSRange(token.range, in: contents)
         attributed.addAttribute(.foregroundColor, value: token.type.color, range: range)
         if token.type.isEmphasized {

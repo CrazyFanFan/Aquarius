@@ -13,7 +13,7 @@ struct PageMenu: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if treeData.isCopying, treeData.copyMode == .recursive {
+            if treeData.isCopying, treeData.copyOrigin == .tree {
                 copyProgress()
             }
 
@@ -59,9 +59,15 @@ private extension PageMenu {
         let model = treeData
         return Button { [weak model] in
             guard let model else { return }
-            copier.copy(nodes: model.showNodes) { [weak model] in
+            model.cancelCurrentCopyTask(reportsCancellation: false)
+            model.copyResult = nil
+            copier.copy(nodes: model.showNodes, onSuccess: { [weak model] in
+                model?.copyOrigin = .tree
+                model?.copyResult = .copied
+            }, onFailure: { [weak model] in
+                model?.copyOrigin = .tree
                 model?.copyResult = .failure(String(localized: "Failed to copy visible nodes."))
-            }
+            })
         } label: {
             Label("Copy All", systemImage: "doc.on.doc")
         }
@@ -104,7 +110,7 @@ private struct TreeModePicker: View {
     var body: some View {
         Picker("Model:", selection: $detailMode) {
             ForEach(DetailMode.allCases) { mode in
-                Text(mode == .successors ? LocalizedStringKey("Dependencies") : LocalizedStringKey("Dependents"))
+                Text(mode.title)
                     .tag(mode)
             }
         }
@@ -140,7 +146,7 @@ private struct TreeSortControl: View {
         Menu {
             Picker("Sort by:", selection: $orderRule) {
                 ForEach(OrderBy.allCases, id: \.self) { rule in
-                    Text(Self.title(for: rule))
+                    Text(rule.title)
                         .tag(rule)
                 }
             }
@@ -154,9 +160,9 @@ private struct TreeSortControl: View {
         .frame(width: 64, height: 26)
         .background(Color.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 5))
         .fixedSize()
-        .help(Text(Self.title(for: orderRule)))
+        .help(Text(orderRule.title))
         .accessibilityLabel(Text("Sort by:"))
-        .accessibilityValue(Text(Self.title(for: orderRule)))
+        .accessibilityValue(Text(orderRule.title))
     }
 
     private var symbol: String {
@@ -173,14 +179,7 @@ private struct TreeSortControl: View {
         }
     }
 
-    private static func title(for rule: OrderBy) -> LocalizedStringKey {
-        switch rule {
-        case .alphabeticalAscending: "Name Ascending"
-        case .alphabeticalDescending: "Name Descending"
-        case .numberAscending: "Count Ascending"
-        case .numberDescending: "Count Descending"
-        }
-    }
+
 }
 
 #Preview {

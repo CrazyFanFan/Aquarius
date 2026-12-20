@@ -11,9 +11,9 @@ import Foundation
 enum Utils {
     static var fileManager: FileManager { .default }
 
-    private static var systemCacheDirectory: URL { fileManager.temporaryDirectory }
+    private static var systemCacheDirectory: URL { cacheDirectory(in: fileManager.temporaryDirectory) }
     private static var applicationCacheDirectory: URL? {
-        fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first
+        fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first.map { cacheDirectory(in: $0) }
     }
 
     private static func rootCacheDir() -> URL {
@@ -23,26 +23,50 @@ enum Utils {
         }
     }
 
-    static func clear() {
-        [systemCacheDirectory, applicationCacheDirectory]
-            .compactMap { $0 }
-            .forEach { url in
-                if fileManager.fileExists(atPath: url.path) {
-                    try? fileManager.removeItem(at: url)
-                    try? fileManager.createDirectory(at: url, withIntermediateDirectories: true)
-                }
-            }
+    static func cacheDirectory(in root: URL) -> URL {
+        root.appendingPathComponent("Aquarius.DependencyExports", isDirectory: true)
     }
 
-    static func openTheCacheDirectory() {
-        NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: rootCacheDir().path)
+    /// Only generated exports in the dedicated directory are eligible for cleanup.
+    static func clearCache(in directory: URL) throws {
+        guard fileManager.fileExists(atPath: directory.path) else { return }
+        guard directory.lastPathComponent == "Aquarius.DependencyExports",
+              try directory.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else {
+            throw CocoaError(.fileWriteNoPermission)
+        }
+        for url in try fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey]) {
+            guard url.lastPathComponent.hasSuffix(".tree.txt"),
+                  UUID(uuidString: String(url.lastPathComponent.dropLast(".tree.txt".count))) != nil,
+                  try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true,
+                  try url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else { continue }
+            try fileManager.removeItem(at: url)
+        }
+    }
+
+    @discardableResult static func clear() -> Bool {
+        var succeeded = true
+        for directory in [systemCacheDirectory, applicationCacheDirectory].compactMap({ $0 }) {
+            do { try clearCache(in: directory) }
+            catch { succeeded = false }
+        }
+        return succeeded
+    }
+
+    private static func prepareCacheDirectory(_ directory: URL) throws {
+        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        guard try directory.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else {
+            throw CocoaError(.fileWriteNoPermission)
+        }
+    }
+    @discardableResult static func openTheCacheDirectory() -> Bool {
+        do { try prepareCacheDirectory(rootCacheDir()) }
+        catch { return false }
+        return NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: rootCacheDir().path)
     }
 
     static func cacheFile() throws -> URL {
         let cacheDir = rootCacheDir()
-        if !fileManager.fileExists(atPath: cacheDir.path) {
-            try fileManager.createDirectory(at: cacheDir, withIntermediateDirectories: true)
-        }
+        try prepareCacheDirectory(cacheDir)
 
         let tmp = cacheDir.appendingPathComponent(UUID().uuidString + ".tree.txt")
 

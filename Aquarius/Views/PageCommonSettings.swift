@@ -14,30 +14,20 @@ struct PageCommonSettings: View {
 
     var body: some View {
         Group {
-            Picker("Sort by:", selection: $orderRule) {
+            Picker("Default Sort Order", selection: $orderRule) {
                 ForEach(OrderBy.allCases, id: \.self) { rule in
-                    Label(rule.rawValue, systemImage: rule.systemImage)
+                    Label { Text(rule.title) } icon: { Image(systemName: rule.systemImage) }
                         .tag(rule)
                 }
             }
 
-            Picker("Model:", selection: $detailMode) {
+            Picker("Default Browsing Direction", selection: $detailMode) {
                 ForEach(DetailMode.allCases) { mode in
-                    (
-                        Text("\(image(of: mode)) ") +
-                        Text(LocalizedStringKey(mode.rawValue.capitalized))
-                    ).tag(mode)
+                    Text(mode.title).tag(mode)
                 }
             }
 
-            Picker("Subspecies:", selection: $isSubspeciesShow) {
-                ForEach([true, false], id: \.self) {
-                    (
-                        Text("\(Image(systemName: $0 ? "eye" : "eye.slash")) ") +
-                        Text(LocalizedStringKey($0 ? "Show" : "Hidden"))
-                    ).tag($0)
-                }
-            }
+            Toggle("Show Submodules by Default", isOn: $isSubspeciesShow)
         }
     }
 

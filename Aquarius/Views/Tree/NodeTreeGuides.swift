@@ -2,7 +2,10 @@ import SwiftUI
 
 struct NodeTreeGuides: View {
     nonisolated static let levelIndent: CGFloat = 22
-    private static let indicatorCenter: CGFloat = 7
+    nonisolated static let disclosureWidth: CGFloat = 28
+    nonisolated static let rowHeight: CGFloat = 32
+    nonisolated static let contentSpacing: CGFloat = 6
+    private static let indicatorCenter: CGFloat = disclosureWidth / 2
 
     let guides: [NodeTreeGuide]
 
@@ -17,7 +20,7 @@ struct NodeTreeGuides: View {
             for guide in guides {
                 let x = CGFloat(guide.level) * Self.levelIndent + Self.indicatorCenter
                 let branchEnd = CGFloat(guide.level + 1) * Self.levelIndent
-                    + (guide.branchesToLeaf ? Self.levelIndent : 0) - 3
+                    + (guide.branchesToLeaf ? Self.disclosureWidth + Self.contentSpacing : Self.indicatorCenter - 6) - 3
                 var path = Path()
                 path.move(to: CGPoint(x: x, y: 0))
 
