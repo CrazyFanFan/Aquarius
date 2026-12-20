@@ -67,6 +67,7 @@ extension String {
     @ObservationIgnored var asyncShowPodspecTask: Task<Void, Never>?
 
     private(set) var showNodes: [TreeNode] = []
+    private(set) var visibleSnapshot = NodeTreeSnapshot()
 
     private var isIgnoreLastModificationDate: Bool { settings.isIgnoreLastModificationDate }
 
@@ -340,6 +341,7 @@ private extension TreeData {
         result.reserveCapacity(tmpNodes.count)
         traverse(tmpNodes, isImpact: isImpact, sortClosure: sortClosure, output: &result)
         showNodes = result
+        publishVisibleSnapshot()
     }
 
     @MainActor func applySearch(_ searchKey: String) -> [TreeNode] {
@@ -422,6 +424,11 @@ private extension TreeData {
                 showNodes.removeSubrange((index + 1)..<end)
             }
         }
+        publishVisibleSnapshot()
+    }
+
+    @MainActor func publishVisibleSnapshot() {
+        visibleSnapshot = NodeTreeSnapshot(nodes: showNodes, isImpactMode: isImpact)
     }
 
     @MainActor private func appendVisible(
@@ -451,6 +458,7 @@ private extension TreeData {
             }.value
             if Task.isCancelled { return }
             self.showNodes = result
+            self.publishVisibleSnapshot()
         }
     }
 

@@ -1,58 +1,5 @@
 import SwiftUI
 
-/// Presentation metadata derived from the existing visible rows, without changing the tree.
-struct NodeTreeGuide {
-    enum Extent {
-        case through
-        case tee
-        case elbow
-    }
-
-    let level: Int
-    let extent: Extent
-    var branchesToLeaf = false
-}
-
-struct NodeTreeRow: Identifiable {
-    let node: TreeNode
-    let guides: [NodeTreeGuide]
-
-    // Keep the tree's existing row identity and expansion refresh behavior.
-    var id: TreeNode.ViewIdentity { node.id }
-
-    static func makeRows(nodes: [TreeNode], ignoresDepth: Bool, isImpactMode: Bool) -> [NodeTreeRow] {
-        guard !ignoresDepth else {
-            return nodes.map { NodeTreeRow(node: $0, guides: []) }
-        }
-
-        var followingDepths: Set<Int> = []
-        var rows: [NodeTreeRow] = []
-        rows.reserveCapacity(nodes.count)
-
-        for node in nodes.reversed() {
-            let depth = node.deep
-            followingDepths = followingDepths.filter { $0 <= depth }
-            var guides: [NodeTreeGuide] = []
-
-            if depth > 0 {
-                for ancestorDepth in 1..<depth where followingDepths.contains(ancestorDepth) {
-                    guides.append(NodeTreeGuide(level: ancestorDepth - 1, extent: .through))
-                }
-                guides.append(NodeTreeGuide(
-                    level: depth - 1,
-                    extent: followingDepths.contains(depth) ? .tee : .elbow,
-                    branchesToLeaf: !node.hasMore(isImpact: isImpactMode)
-                ))
-            }
-
-            rows.append(NodeTreeRow(node: node, guides: guides))
-            followingDepths.insert(depth)
-        }
-
-        return rows.reversed()
-    }
-}
-
 struct NodeTreeGuides: View {
     nonisolated static let levelIndent: CGFloat = 22
     private static let indicatorCenter: CGFloat = 7

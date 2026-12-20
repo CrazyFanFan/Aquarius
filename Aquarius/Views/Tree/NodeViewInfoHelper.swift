@@ -47,13 +47,11 @@ enum NodeViewInfoHelper {
     }
 
     @ViewBuilder
-    private static func disclosureIndicator(_ node: TreeNode, isImpactMode: Bool) -> some View {
-        let count = node.nextCount(isImpactMode)
-
-        if count > 0 {
-            Image(systemName: node.isExpanded ? "chevron.down" : "chevron.right")
+    private static func disclosureIndicator(_ row: NodeTreeRow) -> some View {
+        if row.count > 0 {
+            Image(systemName: row.isExpanded ? "chevron.down" : "chevron.right")
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(node.isExpanded ? Color.accentColor : Color.secondary)
+                .foregroundStyle(row.isExpanded ? Color.accentColor : Color.secondary)
                 .frame(width: 14)
         } else {
             Color.clear.frame(width: 14)
@@ -61,11 +59,9 @@ enum NodeViewInfoHelper {
     }
 
     @ViewBuilder
-    private static func countBadge(_ node: TreeNode, isImpactMode: Bool) -> some View {
-        let count = node.nextCount(isImpactMode)
-
-        if count > 0 {
-            Text("\(count)")
+    private static func countBadge(_ row: NodeTreeRow) -> some View {
+        if row.count > 0 {
+            Text("\(row.count)")
                 .font(.system(size: 10, weight: .medium))
                 .monospacedDigit()
                 .fixedSize()
@@ -88,17 +84,17 @@ enum NodeViewInfoHelper {
         highlight(string: node.pod.name, indices: node.indices)
     }
 
-    static func nameAndCount(_ node: TreeNode, isImpactMode: Bool, isIgnoreNodeDeep: Bool) -> some View {
+    static func nameAndCount(_ row: NodeTreeRow, isIgnoreNodeDeep: Bool) -> some View {
         HStack(spacing: 8) {
-            disclosureIndicator(node, isImpactMode: isImpactMode)
-            name(node)
-                .font(.system(size: 13, weight: node.deep == 0 ? .semibold : .regular))
+            disclosureIndicator(row)
+            highlight(string: row.node.pod.name, indices: row.indices)
+                .font(.system(size: 13, weight: row.deep == 0 ? .semibold : .regular))
                 .lineLimit(1)
-                .help(node.pod.name)
-            countBadge(node, isImpactMode: isImpactMode)
+                .help(row.node.pod.name)
+            countBadge(row)
             Spacer()
         }
-        .padding(.leading, NodeTreeGuides.contentInset(depth: node.deep, ignoresDepth: isIgnoreNodeDeep))
+        .padding(.leading, NodeTreeGuides.contentInset(depth: row.deep, ignoresDepth: isIgnoreNodeDeep))
     }
 
     static func version(_ node: TreeNode) -> some View {

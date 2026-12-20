@@ -13,7 +13,16 @@ import Foundation
     private static let pasteboard = NSPasteboard.general
 
     static func write(_ string: String) {
-        pasteboard.declareTypes([.string], owner: nil)
-        pasteboard.setString(string, forType: .string)
+        autoreleasepool {
+            pasteboard.declareTypes([.string], owner: nil)
+            pasteboard.setString(string, forType: .string)
+        }
+    }
+
+    static func write(_ data: Data, to pasteboard: NSPasteboard) -> Bool {
+        autoreleasepool {
+            pasteboard.declareTypes([.string], owner: nil)
+            return pasteboard.setData(data, forType: .string)
+        }
     }
 }

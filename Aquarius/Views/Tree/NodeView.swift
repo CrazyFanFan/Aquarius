@@ -8,29 +8,25 @@
 
 import SwiftUI
 
-struct NodeView: View {
-    @ObservedObject var settings: AppSettings
-
-    var node: TreeNode
-    var isImpactMode: Bool
-    var guides: [NodeTreeGuide] = []
+struct NodeView: View, Equatable {
+    let row: NodeTreeRow
+    let ignoresDepth: Bool
 
     @State private var isHovered = false
 
     var body: some View {
         HStack(spacing: 16) {
             NodeViewInfoHelper.nameAndCount(
-                node,
-                isImpactMode: isImpactMode,
-                isIgnoreNodeDeep: settings.isIgnoreNodeDeep
+                row,
+                isIgnoreNodeDeep: ignoresDepth
             )
-            if let version = node.pod.info?.name, !version.isEmpty {
-                NodeViewInfoHelper.version(node)
+            if let version = row.node.pod.info?.name, !version.isEmpty {
+                NodeViewInfoHelper.version(row.node)
             }
         }
         .frame(minHeight: 32)
         .background {
-            NodeTreeGuides(guides: guides)
+            NodeTreeGuides(guides: ignoresDepth ? [] : row.guides)
         }
         .padding(.horizontal, 10)
         .background {
@@ -40,8 +36,12 @@ struct NodeView: View {
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
     }
+
+    nonisolated static func == (lhs: NodeView, rhs: NodeView) -> Bool {
+        lhs.row == rhs.row && lhs.ignoresDepth == rhs.ignoresDepth
+    }
 }
 
 #Preview {
-    NodeView(settings: .shared, node: TreeNode(deep: 0, pod: Pod(podValue: "test")), isImpactMode: .random())
+    NodeView(row: .init(node: TreeNode(deep: 0, pod: Pod(podValue: "test")), isImpactMode: false), ignoresDepth: false)
 }

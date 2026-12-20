@@ -45,14 +45,7 @@ final class TreeNode: NSObject {
 }
 
 extension TreeNode: Identifiable {
-    var id: ViewIdentity {
-        ViewIdentity(object: ObjectIdentifier(self), isExpanded: isExpanded)
-    }
-
-    struct ViewIdentity: Hashable {
-        let object: ObjectIdentifier
-        let isExpanded: Bool
-    }
+    var id: ObjectIdentifier { ObjectIdentifier(self) }
 }
 
 extension TreeNode: @unchecked Sendable {}

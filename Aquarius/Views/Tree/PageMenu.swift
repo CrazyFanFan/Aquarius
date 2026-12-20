@@ -9,6 +9,7 @@ import SwiftUI
 
 struct PageMenu: View {
     @Bindable var treeData: TreeData
+    @State private var copier = VisibleNodesCopier()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -55,11 +56,12 @@ private extension PageMenu {
     }
 
     func copyAllButton() -> some View {
-        Button {
-            let content = treeData.showNodes
-                .map { (0 ..< $0.deep).map { _ in "\t" }.joined() + $0.pod.name }
-                .joined(separator: "\n")
-            Pasteboard.write(content)
+        let model = treeData
+        return Button { [weak model] in
+            guard let model else { return }
+            copier.copy(nodes: model.showNodes) { [weak model] in
+                model?.copyResult = .failure(String(localized: "Failed to copy visible nodes."))
+            }
         } label: {
             Label("Copy All", systemImage: "doc.on.doc")
         }

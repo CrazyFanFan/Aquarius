@@ -46,14 +46,15 @@ private extension TreeContent {
 
             Divider()
 
-            if settings.useNewListStyle, #available(macOS 13, *) {
-                tableContent()
-            } else {
-                singleColumn()
-            }
+            TreeListContent(
+                treeData: treeData,
+                useTable: settings.useNewListStyle,
+                ignoresDepth: settings.isIgnoreNodeDeep,
+                relationNode: $relationNode
+            )
 
             Divider()
-            TreeStatusBar(total: treeData.showNodes.filter { $0.deep == 0 }.count)
+            TreeStatusBar(total: treeData.visibleSnapshot.rootCount)
         }
         .overlay(alignment: .top) {
             floatingTips()
@@ -84,27 +85,37 @@ private extension TreeContent {
         .navigationSubtitle("Podfile.lock")
         .frame(minWidth: 700, minHeight: 400, alignment: .center)
     }
+}
+
+private struct TreeListContent: View {
+    @Bindable var treeData: TreeData
+    let useTable: Bool
+    let ignoresDepth: Bool
+    @Binding var relationNode: TreeNode?
+
+    var body: some View {
+        if useTable {
+            tableContent()
+        } else {
+            singleColumn()
+        }
+    }
 
     /// Columns style
     @MainActor
     @available(macOS 13, *)
     func tableContent() -> some View {
-        let rows = NodeTreeRow.makeRows(
-            nodes: treeData.showNodes,
-            ignoresDepth: settings.isIgnoreNodeDeep,
-            isImpactMode: treeData.isImpact
-        )
+        let rows = treeData.visibleSnapshot.rows
 
         return Table(rows) {
             TableColumn("Nodes") { row in
                 NodeViewInfoHelper.nameAndCount(
-                    row.node,
-                    isImpactMode: treeData.isImpact,
-                    isIgnoreNodeDeep: settings.isIgnoreNodeDeep
+                    row,
+                    isIgnoreNodeDeep: ignoresDepth
                 )
                 .frame(minHeight: 32)
                 .background {
-                    NodeTreeGuides(guides: row.guides)
+                    NodeTreeGuides(guides: ignoresDepth ? [] : row.guides)
                 }
                 .padding(.horizontal, 6)
                 .modifier(NodeViewModifier(treeData: treeData, node: row.node) {
@@ -122,11 +133,7 @@ private extension TreeContent {
 
     /// Single column
     @MainActor func singleColumn() -> some View {
-        let rows = NodeTreeRow.makeRows(
-            nodes: treeData.showNodes,
-            ignoresDepth: settings.isIgnoreNodeDeep,
-            isImpactMode: treeData.isImpact
-        )
+        let rows = treeData.visibleSnapshot.rows
 
         return VStack(spacing: 0) {
             TreeColumnHeader()
@@ -140,7 +147,8 @@ private extension TreeContent {
                     pinnedViews: []
                 ) {
                     ForEach(rows) { row in
-                        NodeView(settings: settings, node: row.node, isImpactMode: treeData.isImpact, guides: row.guides)
+                        NodeView(row: row, ignoresDepth: ignoresDepth)
+                            .equatable()
                             .modifier(NodeViewModifier(treeData: treeData, node: row.node) {
                                 relationNode = $0
                             })

@@ -674,6 +674,23 @@
         }
       }
     },
+    "Failed to copy visible nodes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed to copy visible nodes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法复制当前显示的节点。"
+          }
+        }
+      }
+    },
     "Failed to create tree of %@" : {
       "extractionState" : "manual",
       "localizations" : {
