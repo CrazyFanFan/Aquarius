@@ -72,24 +72,9 @@ private struct PodspecLookupStatus: View {
     let reason: PodspecLookupResult.Reason?
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: reason == .permissionRequired ? "lock" : "doc.text.magnifyingglass")
-                .font(.callout)
-                .foregroundStyle(reason == .permissionRequired ? Color.orange : Color.secondary)
-                .frame(width: 18, height: 18)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.callout.weight(.semibold))
-                Text(explanation)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color.secondary.opacity(0.055), in: RoundedRectangle(cornerRadius: 8))
+        StatusBanner(title: Text(title), message: Text(explanation),
+                     symbol: reason == .permissionRequired ? "lock" : "doc.text.magnifyingglass",
+                     tone: reason == .permissionRequired ? .warning : .neutral)
     }
 
     private var title: LocalizedStringKey {
@@ -157,12 +142,7 @@ private struct PodspecLookupDetails: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-        .overlay {
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(Color.secondary.opacity(0.16), lineWidth: 1)
-                .allowsHitTesting(false)
-        }
+        .modifier(InformationPanelModifier())
     }
 }
 

@@ -45,6 +45,8 @@ struct ModuleInspectorView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
+                        DependencyCopyFeedback(treeModel: treeModel, origin: .inspector, presentation: .persistent)
+
                         ModuleInspectorActions(treeModel: treeModel, pod: pod) {
                             onShowDependencyPaths(TreeNode(depth: 0, pod: pod))
                         }
@@ -183,35 +185,9 @@ private struct InspectorCopyStatus: View {
                 }
                 .font(.caption)
                 .padding(10)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
-            } else if let result = treeModel.copyResult {
-                VStack(spacing: 6) {
-                    switch result {
-                    case .string, .copied: StatusToast(message: Text("Copied"))
-                    case .cancelled: StatusToast(message: Text("Copy cancelled"), symbol: "minus.circle")
-                    case let .failure(message): StatusToast(message: Text(message), isError: true)
-                    case let .file(url):
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Saved to Cache File").font(.callout.weight(.medium))
-                            HStack {
-                                Button("Open") { NSWorkspace.shared.open(url) }
-                                Button("Show in Finder") { NSWorkspace.shared.selectFile(url.path, inFileViewerRootedAtPath: "") }
-                                Button("Close") { treeModel.copyResult = nil }
-                            }.controlSize(.small)
-                        }
-                        .padding(10)
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
-                    }
-                }
-                .task(id: result) {
-                    switch result {
-                    case .string, .copied, .cancelled:
-                        do { try await Task.sleep(for: .seconds(3)) }
-                        catch { return }
-                        if treeModel.copyResult == result { treeModel.copyResult = nil }
-                    default: break
-                    }
-                }
+                .modifier(InformationPanelModifier())
+            } else {
+                DependencyCopyFeedback(treeModel: treeModel, origin: .inspector, presentation: .transient)
             }
         }
     }

@@ -34,21 +34,17 @@ struct DependencyPathsView: View {
                 .help("Show Related Nodes Only")
                 .accessibilityLabel("Show Related Nodes Only")
             }
-            ToolbarItemGroup(placement: .primaryAction) {
-                Button {
+            ToolbarItem(placement: .primaryAction) {
+                CopyToolbarButton(title: "All", help: "Copy All Dependency Paths") {
                     feedback.copy(model.paths.map { $0.joined(separator: "\n") }.joined(separator: "\n- - - - - -\n"))
-                } label: {
-                    Label("Copy All", systemImage: "doc.on.doc")
                 }
                 .disabled(model.paths.isEmpty)
-                .help("Copy All")
-                Button {
+            }
+            ToolbarItem(placement: .primaryAction) {
+                CopyToolbarButton(title: "Unique", help: "Copy Unique Module Names") {
                     feedback.copy(model.paths.reduce(into: Set<String>()) { $0.formUnion($1) }.sorted().joined(separator: "\n"))
-                } label: {
-                    Label("Copy Deduplicated", systemImage: "line.3.horizontal.decrease")
                 }
                 .disabled(model.paths.isEmpty)
-                .help("Copy Deduplicated")
             }
         }
         .modifier(OperationFeedbackModifier(feedback: feedback))
@@ -177,7 +173,7 @@ private extension DependencyPathsView {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+        .modifier(InformationPanelModifier())
     }
 
     func summaryItem(_ title: LocalizedStringKey, value: Int) -> some View {

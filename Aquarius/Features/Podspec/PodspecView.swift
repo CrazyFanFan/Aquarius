@@ -56,8 +56,8 @@ struct PodspecView: View {
 private extension PodspecView {
     @ToolbarContentBuilder
     var windowToolbar: some ToolbarContent {
-        ToolbarItemGroup(placement: .primaryAction) {
-            if let file = currentFile {
+        ToolbarItem(placement: .primaryAction) {
+            if currentFile != nil {
                 Button { searchFocusRequest += 1 } label: {
                     Label("Search", systemImage: "magnifyingglass")
                 }
@@ -65,30 +65,36 @@ private extension PodspecView {
                 .disabled(!hasSearchableContent)
                 .help("Search")
 
-                Menu {
-                    Button("Copy Path") { feedback.copy(file.url.path) }
-                    if let repositoryURLString {
-                        Button("Copy Repository URL") { feedback.copy(repositoryURLString) }
-                    }
-                    if case let .content(contents) = file.content {
-                        Button("Copy File Contents") { feedback.copy(contents) }
-                    }
-                } label: {
-                    Label("Copy", systemImage: "doc.on.doc")
+            }
+        }
+        ToolbarItem(placement: .primaryAction) {
+            if let file = currentFile {
+                CopyToolbarButton(title: "Contents", help: "Copy File Contents") {
+                    if case let .content(contents) = file.content { feedback.copy(contents) }
                 }
-                .help("Copy Operations")
-
+                .disabled(!hasSearchableContent)
+            }
+        }
+        ToolbarItem(placement: .primaryAction) {
+            if let file = currentFile {
+                CopyToolbarButton(title: "Path", help: "Copy Path") { feedback.copy(file.url.path) }
+            }
+        }
+        ToolbarItem(placement: .primaryAction) {
+            if let repositoryURLString {
+                CopyToolbarButton(title: "Repository", help: "Copy Repository URL") {
+                    feedback.copy(repositoryURLString)
+                }
+            }
+        }
+        ToolbarItem(placement: .primaryAction) {
+            if let file = currentFile {
                 Button {
                     NSWorkspace.shared.selectFile(file.url.path, inFileViewerRootedAtPath: "")
                 } label: {
                     Label("Show in Finder", systemImage: "folder")
                 }
                 .help("Show in Finder")
-            } else if let repositoryURLString {
-                Button { feedback.copy(repositoryURLString) } label: {
-                    Label("Copy Repository URL", systemImage: "doc.on.doc")
-                }
-                .help("Copy Repository URL")
             }
         }
     }
@@ -143,11 +149,8 @@ private extension PodspecView {
 
             Divider()
 
-            ContentUnavailableView(
-                "Podspec preview is not available for Git sources.",
-                systemImage: "doc.text.magnifyingglass"
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            StatusBanner(title: Text("Podspec preview is not available for Git sources."),
+                         symbol: "doc.text.magnifyingglass", tone: .neutral)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
@@ -197,28 +200,17 @@ private extension PodspecView {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         case let .error(error):
             VStack(alignment: .leading, spacing: 10) {
-                statusMessage(error, systemImage: "exclamationmark.triangle")
+                StatusBanner(title: Text("Unable to Read Podspec"), message: Text(error),
+                             symbol: "exclamationmark.triangle", tone: .error)
                 previewContainer {
                     FilePreviewView(url: spec.url)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         case let .permissionRequired(message):
-            ContentUnavailableView {
-                Label("Folder Access Required", systemImage: "folder.badge.questionmark")
-            } description: {
-                VStack(spacing: 8) {
-                    Text(message)
-                    Text(spec.url.deletingLastPathComponent().path)
-                        .font(.caption)
-                        .textSelection(.enabled)
-                }
-            } actions: {
-                Button("Grant Folder Access") {
-                    grantAccess(for: spec)
-                }
+            PodspecAccessStatusView(directory: spec.url.deletingLastPathComponent(), message: message) {
+                grantAccess(for: spec)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         }
     }
 
@@ -262,27 +254,11 @@ private extension PodspecView {
         }
     }
 
-    func statusMessage(_ message: String, systemImage: String) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: systemImage)
-                .foregroundColor(.close)
-
-            Text(message)
-                .foregroundColor(.close)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
     func previewContainer<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         content()
             .padding(10)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Color.secondary.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
-            .overlay {
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(Color.secondary.opacity(0.14), lineWidth: 1)
-                    .allowsHitTesting(false)
-            }
+            .modifier(InformationPanelModifier())
     }
 
     @ViewBuilder
@@ -381,6 +357,37 @@ private extension PodspecView {
         default:
             reloadedPodspec = .local(reloadedSpec)
         }
+    }
+}
+
+private struct PodspecAccessStatusView: View {
+    let directory: URL
+    let message: String
+    let onAuthorize: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                StatusBanner(title: Text("Folder Access Required"), message: Text(message),
+                             symbol: "lock", tone: .warning) {
+                    Button("Grant Folder Access", action: onAuthorize)
+                        .buttonStyle(.borderedProminent)
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Local Path", systemImage: "folder")
+                        .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                    Text(directory.path)
+                        .font(.system(.caption, design: .monospaced))
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .modifier(InformationPanelModifier())
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 

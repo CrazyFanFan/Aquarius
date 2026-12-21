@@ -1,7 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {},
+    "" : {
+
+    },
     ": %lld" : {
       "shouldTranslate" : false
     },
@@ -20,7 +22,9 @@
     "%lld" : {
       "shouldTranslate" : false
     },
-    "Add" : {},
+    "Add" : {
+
+    },
     "Add Search Directory" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28,6 +32,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加查找目录"
+          }
+        }
+      }
+    },
+    "All" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部"
           }
         }
       }
@@ -436,6 +451,17 @@
         }
       }
     },
+    "Contents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内容"
+          }
+        }
+      }
+    },
     "Copied" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -480,6 +506,17 @@
         }
       }
     },
+    "Copy All Dependency Paths" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制全部依赖路径"
+          }
+        }
+      }
+    },
     "Copy cancelled" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -498,6 +535,7 @@
       }
     },
     "Copy Deduplicated" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -722,6 +760,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制成功！ 🎉"
+          }
+        }
+      }
+    },
+    "Copy Unique Module Names" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制去重后的模块名"
           }
         }
       }
@@ -1163,7 +1212,9 @@
         }
       }
     },
-    "Git" : {},
+    "Git" : {
+
+    },
     "Git Source" : {
       "localizations" : {
         "en" : {
@@ -1759,6 +1810,17 @@
         }
       }
     },
+    "Path" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路径"
+          }
+        }
+      }
+    },
     "Path: %lld, Count: %lld (↓)" : {
       "localizations" : {
         "en" : {
@@ -1797,7 +1859,9 @@
         }
       }
     },
-    "Podfile.lock" : {},
+    "Podfile.lock" : {
+
+    },
     "Podfile.lock does not provide a version for automatic lookup. Select a local Podspec to preview it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1820,7 +1884,9 @@
         }
       }
     },
-    "Podspec" : {},
+    "Podspec" : {
+
+    },
     "Podspec · %@" : {
       "localizations" : {
         "en" : {
@@ -2091,7 +2157,9 @@
         }
       }
     },
-    "Select" : {},
+    "Select" : {
+
+    },
     "Select a Module" : {
       "localizations" : {
         "en" : {
@@ -2809,6 +2877,17 @@
         }
       }
     },
+    "Unable to Read Podspec" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取 Podspec"
+          }
+        }
+      }
+    },
     "Unable to Read Search Directory" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2855,6 +2934,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法保存目录访问权限"
+          }
+        }
+      }
+    },
+    "Unique" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去重"
           }
         }
       }

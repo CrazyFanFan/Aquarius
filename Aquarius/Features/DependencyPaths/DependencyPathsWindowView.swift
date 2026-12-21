@@ -15,7 +15,9 @@ struct DependencyPathsWindowView: View {
         .frame(minWidth: 800, minHeight: 520)
         .navigationTitle(windows.pathsRequest.map { String(localized: "Dependency Paths · \($0.pod.name)") } ?? String(localized: "Dependency Paths"))
         .navigationSubtitle(windows.pathsRequest?.sourceURL.deletingLastPathComponent().path ?? "")
-        .background(WindowLifecycleObserver(frameAutosaveName: "Aquarius.DependencyPathsWindow") {
+        .background(WindowLifecycleObserver(frameAutosaveName: "Aquarius.DependencyPathsWindow", hasRequest: {
+            windows.pathsRequest != nil
+        }) {
             windows.closeDependencyPaths()
         })
     }

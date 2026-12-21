@@ -23,7 +23,9 @@ struct PodspecWindowView: View {
         .frame(minWidth: 740, minHeight: 520)
         .navigationTitle(windows.podspecRequest.map { String(localized: "Podspec · \($0.moduleName)") } ?? String(localized: "Podspec"))
         .navigationSubtitle(windows.podspecRequest?.sourceURL.deletingLastPathComponent().path ?? "")
-        .background(WindowLifecycleObserver(frameAutosaveName: "Aquarius.PodspecWindow") {
+        .background(WindowLifecycleObserver(frameAutosaveName: "Aquarius.PodspecWindow", hasRequest: {
+            windows.podspecRequest != nil
+        }) {
             windows.closePodspec()
         })
     }
