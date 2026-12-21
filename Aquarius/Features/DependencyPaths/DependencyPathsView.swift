@@ -9,7 +9,6 @@ import SwiftUI
 
 struct DependencyPathsView: View {
     @State private var feedback = OperationFeedback()
-    @FocusState private var isModuleSearchFocused: Bool
 
     var pod: Pod
 
@@ -23,6 +22,7 @@ struct DependencyPathsView: View {
             detail.frame(minWidth: 480)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .modifier(ModuleSearchModifier(query: $model.searchQuery))
         .toolbar {
             ToolbarItem(placement: .automatic) {
                 Toggle(isOn: $model.showsRelatedModulesOnly) {
@@ -35,12 +35,6 @@ struct DependencyPathsView: View {
                 .accessibilityLabel("Show Related Nodes Only")
             }
             ToolbarItemGroup(placement: .primaryAction) {
-                Button { isModuleSearchFocused = true } label: {
-                    Label("Search Modules", systemImage: "magnifyingglass")
-                }
-                .keyboardShortcut("f", modifiers: .command)
-                .help("Search Modules")
-                .accessibilityLabel("Search Modules")
                 Button {
                     feedback.copy(model.paths.map { $0.joined(separator: "\n") }.joined(separator: "\n- - - - - -\n"))
                 } label: {
@@ -72,19 +66,7 @@ struct DependencyPathsView: View {
 
 private extension DependencyPathsView {
     var sidebar: some View {
-        VStack(spacing: 0) {
-            SearchFieldContainer(text: $model.searchQuery) {
-                TextField("Search Modules", text: $model.searchQuery)
-                    .textFieldStyle(.plain)
-                    .focused($isModuleSearchFocused)
-            }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-
-            Divider()
-
-            sidebarContent
-        }
+        sidebarContent
         .frame(minWidth: 240, idealWidth: 280, maxWidth: 360)
         .frame(maxHeight: .infinity)
     }
@@ -129,7 +111,8 @@ private extension DependencyPathsView {
                         summaryView(summary)
                     }
 
-                    searchField("Search Paths", text: $pathSearchQuery)
+                    NativeSearchField(text: $pathSearchQuery, prompt: "Search Paths")
+                        .frame(minHeight: 28)
                         .frame(maxWidth: .infinity)
 
                     if model.isPathSearchLimited || model.loadsAllPaths {
@@ -207,12 +190,6 @@ private extension DependencyPathsView {
                 .foregroundColor(.primary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    func searchField(_ title: LocalizedStringKey, text: Binding<String>) -> some View {
-        SearchFieldContainer(text: text) {
-            TextField(title, text: text).textFieldStyle(.plain)
-        }
     }
 
     func refreshPaths() {

@@ -51,6 +51,8 @@ final class ToolWindowTrackingView: NSView {
                 let isCloseShortcut = modifiers == .command && event.charactersIgnoringModifiers?.lowercased() == "w"
                 guard isEscape || isCloseShortcut else { return false }
                 if isEscape, let editor = window.firstResponder as? NSTextView, editor.hasMarkedText() { return false }
+                if isEscape, let editor = window.firstResponder as? NSTextView,
+                   editor.delegate is NSSearchField, !editor.string.isEmpty { return false }
                 window.performClose(nil)
                 return true
             }

@@ -303,10 +303,9 @@ private extension PodspecView {
 
     var previewToolbar: some View {
         HStack(spacing: 6) {
-            SearchFieldContainer(text: $searchText) {
-                PodspecSearchField(text: $searchText, onNavigate: { navigateSearch(direction: $0) },
-                                   focusRequest: searchFocusRequest)
-            }
+            NativeSearchField(text: $searchText, onNavigate: { navigateSearch(direction: $0) },
+                              focusRequest: searchFocusRequest)
+                .frame(minHeight: 28)
 
             Button {
                 navigateSearch(direction: -1)
