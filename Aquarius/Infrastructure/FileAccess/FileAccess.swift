@@ -14,7 +14,8 @@ enum FileAccess {
         directoryURL: URL? = nil,
         title: String = "Select Cocoapod's Repo Root Directory",
         prompt: String = "Select Cocoapod's Repo Root Directory",
-        allowsEnclosingDirectory: Bool = false
+        allowsEnclosingDirectory: Bool = false,
+        message: String? = nil
     ) -> URL? {
         let panel = NSOpenPanel()
 
@@ -22,15 +23,18 @@ enum FileAccess {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
-        panel.showsHiddenFiles = false
+        panel.showsHiddenFiles = url.pathComponents.contains { $0.hasPrefix(".") }
         panel.title = title
         panel.prompt = prompt
+        if let message { panel.message = message }
         panel.directoryURL = directoryURL ?? url
         panel.representedURL = url
+        let validator = FolderAccessValidator(target: url, allowsEnclosingDirectory: allowsEnclosingDirectory)
+        panel.delegate = validator
 
-        let response = panel.runModal()
+        let response = withExtendedLifetime(validator) { panel.runModal() }
         if response == .OK, let panelURL = panel.url,
-           panelURL.path == url.path || (allowsEnclosingDirectory && url.isDescendant(of: panelURL)) {
+           validator.accepts(panelURL) {
             return panelURL
         } else {
             return nil
@@ -38,15 +42,27 @@ enum FileAccess {
     }
 }
 
-private extension URL {
-    func isDescendant(of directoryURL: URL) -> Bool {
-        let pathComponents = standardizedFileURL.pathComponents
-        let directoryPathComponents = directoryURL.standardizedFileURL.pathComponents
+@MainActor final class FolderAccessValidator: NSObject, NSOpenSavePanelDelegate {
+    let target: URL
+    let allowsEnclosingDirectory: Bool
 
-        guard pathComponents.count >= directoryPathComponents.count else {
-            return false
+    init(target: URL, allowsEnclosingDirectory: Bool) {
+        self.target = target
+        self.allowsEnclosingDirectory = allowsEnclosingDirectory
+    }
+
+    func accepts(_ directory: URL) -> Bool {
+        if allowsEnclosingDirectory { return FileReadAccess.directory(directory, contains: target) }
+        return directory.standardizedFileURL.resolvingSymlinksInPath() == target.standardizedFileURL.resolvingSymlinksInPath()
+    }
+
+    func panel(_ sender: Any, validate url: URL) throws {
+        guard accepts(url) else {
+            let message = allowsEnclosingDirectory
+                ? String(localized: "Select the requested folder or an enclosing folder that contains it.")
+                : String(localized: "Select the requested folder.")
+            throw NSError(domain: NSCocoaErrorDomain, code: CocoaError.fileReadNoPermission.rawValue,
+                          userInfo: [NSLocalizedDescriptionKey: message])
         }
-
-        return zip(pathComponents, directoryPathComponents).allSatisfy(==)
     }
 }

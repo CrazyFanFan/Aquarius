@@ -1,9 +1,7 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {
-
-    },
+    "" : {},
     ": %lld" : {
       "shouldTranslate" : false
     },
@@ -21,6 +19,18 @@
     },
     "%lld" : {
       "shouldTranslate" : false
+    },
+    "Add" : {},
+    "Add Search Directory" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加查找目录"
+          }
+        }
+      }
     },
     "All Modules" : {
       "extractionState" : "manual",
@@ -238,6 +248,73 @@
         }
       }
     },
+    "Check the module's source and file access, then try again." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the module's source and file access, then try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查模块来源和文件访问权限，然后重试。"
+          }
+        }
+      }
+    },
+    "Choose %@ or an enclosing folder to preview this Podspec." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose %@ or an enclosing folder to preview this Podspec."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择 %@ 或它的上级文件夹，以预览此 Podspec。"
+          }
+        }
+      }
+    },
+    "Choose %@.podspec or %@.podspec.json." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择 %@.podspec 或 %@.podspec.json。"
+          }
+        }
+      }
+    },
+    "Choose a Podspec file for %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择 %@ 的 Podspec 文件。"
+          }
+        }
+      }
+    },
+    "Choose the folder containing your cached Podspecs. This directory will be used for this project." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择包含 Podspec 缓存的目录。此目录仅用于当前项目的查找。"
+          }
+        }
+      }
+    },
     "Clear Cache" : {
       "localizations" : {
         "en" : {
@@ -288,6 +365,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭"
+          }
+        }
+      }
+    },
+    "CocoaPods Cache" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CocoaPods 缓存"
           }
         }
       }
@@ -688,6 +776,17 @@
         }
       }
     },
+    "Custom Search Directory" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义查找目录"
+          }
+        }
+      }
+    },
     "Default Browsing Direction" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -810,6 +909,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "依赖路径"
+          }
+        }
+      }
+    },
+    "Dependency Paths · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dependency Paths · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依赖路径 · %@"
           }
         }
       }
@@ -971,6 +1086,7 @@
       }
     },
     "Failed to load podspec contents.\nAquarius does not have permission to read this podspec file. Grant access to the project folder to preview it." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1019,6 +1135,23 @@
         }
       }
     },
+    "Folder Access Required" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder Access Required"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要目录访问权限"
+          }
+        }
+      }
+    },
     "General" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1030,9 +1163,7 @@
         }
       }
     },
-    "Git" : {
-
-    },
+    "Git" : {},
     "Git Source" : {
       "localizations" : {
         "en" : {
@@ -1092,7 +1223,19 @@
         }
       }
     },
+    "Grant access to the locations below, or select a local Podspec." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请授权访问以下位置，或选择本地 Podspec。"
+          }
+        }
+      }
+    },
     "Grant Folder Access" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1103,7 +1246,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "授权访问文件夹"
+            "value" : "授权访问目录"
           }
         }
       }
@@ -1261,6 +1404,28 @@
         }
       }
     },
+    "Local Source" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地来源"
+          }
+        }
+      }
+    },
+    "Location Not Found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置不存在"
+          }
+        }
+      }
+    },
     "Model:" : {
       "localizations" : {
         "en" : {
@@ -1284,6 +1449,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模块详情"
+          }
+        }
+      }
+    },
+    "Module: %@ · Version: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模块：%@ · 版本：%@"
           }
         }
       }
@@ -1318,6 +1494,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "名称降序"
+          }
+        }
+      }
+    },
+    "Needs Folder Access" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要目录授权"
           }
         }
       }
@@ -1404,6 +1591,39 @@
         }
       }
     },
+    "No Matching Podspec" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到匹配的 Podspec"
+          }
+        }
+      }
+    },
+    "No matching Podspec was found below. Add your cache directory or select a local file." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未在以下位置找到匹配的 Podspec。你可以添加缓存目录，或选择本地文件。"
+          }
+        }
+      }
+    },
+    "No matching Podspec was found in the checked locations. Using a custom cache? Add its folder or select a local Podspec." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未在已检查的位置找到匹配的 Podspec。如使用自定义缓存，请添加对应目录，或直接选择本地 Podspec。"
+          }
+        }
+      }
+    },
     "No Modules" : {
       "localizations" : {
         "en" : {
@@ -1481,6 +1701,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "确定"
+          }
+        }
+      }
+    },
+    "Only used for Podspec previews in this project." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅用于当前项目的 Podspec 预览。"
           }
         }
       }
@@ -1566,11 +1797,56 @@
         }
       }
     },
-    "Podfile.lock" : {
-
+    "Podfile.lock" : {},
+    "Podfile.lock does not provide a version for automatic lookup. Select a local Podspec to preview it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podfile.lock 未提供可用于自动查找的版本。请选择本地 Podspec 进行预览。"
+          }
+        }
+      }
     },
-    "Podspec" : {
-
+    "Podfile.lock does not record a supported source for this module." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podfile.lock 未记录此模块可识别的来源。"
+          }
+        }
+      }
+    },
+    "Podspec" : {},
+    "Podspec · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podspec · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podspec · %@"
+          }
+        }
+      }
+    },
+    "Podspec Not Found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到 Podspec"
+          }
+        }
+      }
     },
     "Podspec preview is not available for Git sources." : {
       "localizations" : {
@@ -1649,6 +1925,35 @@
         }
       }
     },
+    "Related Only" : {
+      "comment" : "Compact toolbar toggle that restricts candidates to modules connected to the starting module.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Related Only"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅关联"
+          }
+        }
+      }
+    },
+    "Remove Search Directory" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除查找目录"
+          }
+        }
+      }
+    },
     "Repository" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1704,6 +2009,17 @@
         }
       }
     },
+    "Retry" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试"
+          }
+        }
+      }
+    },
     "Saved to Cache File" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1728,6 +2044,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索"
+          }
+        }
+      }
+    },
+    "Search Locations" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查找位置"
           }
         }
       }
@@ -1764,6 +2091,7 @@
         }
       }
     },
+    "Select" : {},
     "Select a Module" : {
       "localizations" : {
         "en" : {
@@ -1819,6 +2147,51 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择一个模块，查看依赖关系和来源。"
+          }
+        }
+      }
+    },
+    "Select Local Podspec" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择本地 Podspec"
+          }
+        }
+      }
+    },
+    "Select the requested folder or an enclosing folder that contains it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select the requested folder or an enclosing folder that contains it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择所需文件夹，或包含它的上级文件夹。"
+          }
+        }
+      }
+    },
+    "Select the requested folder." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select the requested folder."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择所需文件夹。"
           }
         }
       }
@@ -1981,6 +2354,17 @@
         }
       }
     },
+    "Some search locations need folder access. Grant access and retry, or select a local Podspec." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分查找位置需要目录访问权限。请授权后重试，或选择本地 Podspec。"
+          }
+        }
+      }
+    },
     "Sort by:" : {
       "localizations" : {
         "en" : {
@@ -2004,6 +2388,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "来源"
+          }
+        }
+      }
+    },
+    "Source Recorded in Podfile.lock" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podfile.lock 记录的来源"
           }
         }
       }
@@ -2207,6 +2602,17 @@
         }
       }
     },
+    "The selected Podspec does not match the module and version in Podfile.lock." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所选 Podspec 与 Podfile.lock 中的模块和版本不匹配。"
+          }
+        }
+      }
+    },
     "These are the defaults used when you open a new file.\nChanges made on the details page won't modify the global settings.\nDetail-page changes reset when you quit the app." : {
       "localizations" : {
         "en" : {
@@ -2219,6 +2625,45 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这些是打开新文件时使用的默认设置。\n详情页中的修改不会覆盖全局设置；退出应用后会重置。"
+          }
+        }
+      }
+    },
+    "These settings only affect Podspec previews in Aquarius." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些设置仅影响 Aquarius 中的 Podspec 预览。"
+          }
+        }
+      }
+    },
+    "This source cannot be previewed locally. Select a local Podspec to preview it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法直接在本地预览此来源。请选择本地 Podspec 进行预览。"
+          }
+        }
+      }
+    },
+    "To preview this Podspec, grant read access to its folder or an enclosing folder." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To preview this Podspec, grant read access to its folder or an enclosing folder."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要预览此 Podspec，请授权读取它所在的文件夹或上级文件夹。"
           }
         }
       }
@@ -2309,6 +2754,23 @@
         }
       }
     },
+    "Unable to Load Podspec" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to Load Podspec"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载 Podspec"
+          }
+        }
+      }
+    },
     "Unable to Open Cache Folder" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2332,6 +2794,67 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法打开文件"
+          }
+        }
+      }
+    },
+    "Unable to Read Location" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取此位置"
+          }
+        }
+      }
+    },
+    "Unable to Read Search Directory" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取查找目录"
+          }
+        }
+      }
+    },
+    "Unable to Read Selected Podspec" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取所选的 Podspec"
+          }
+        }
+      }
+    },
+    "Unable to Save File Access" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存文件访问权限"
+          }
+        }
+      }
+    },
+    "Unable to Save Folder Access" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to Save Folder Access"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存目录访问权限"
           }
         }
       }
@@ -2362,89 +2885,7 @@
           }
         }
       }
-    },
-    "Podspec · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Podspec · %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Podspec · %@"
-          }
-        }
-      }
-    },
-    "Dependency Paths · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dependency Paths · %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "依赖路径 · %@"
-          }
-        }
-      }
-    },
-    "Unable to Load Podspec" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unable to Load Podspec"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法加载 Podspec"
-          }
-        }
-      }
-    },
-    "Check the module's source and file access, then try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check the module's source and file access, then try again."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请检查模块来源和文件访问权限，然后重试。"
-          }
-        }
-      }
-    },
-    "Related Only" : {
-      "extractionState" : "manual",
-      "comment" : "Compact toolbar toggle that restricts candidates to modules connected to the starting module.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Related Only"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "仅关联"
-          }
-        }
-      }
     }
   },
-  "version" : "1.0"
+  "version" : "1.1"
 }

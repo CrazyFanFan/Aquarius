@@ -204,18 +204,21 @@ private extension PodspecView {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         case let .permissionRequired(message):
-            VStack(alignment: .leading, spacing: 12) {
-                statusMessage(message, systemImage: "lock")
-
+            ContentUnavailableView {
+                Label("Folder Access Required", systemImage: "folder.badge.questionmark")
+            } description: {
+                VStack(spacing: 8) {
+                    Text(message)
+                    Text(spec.url.deletingLastPathComponent().path)
+                        .font(.caption)
+                        .textSelection(.enabled)
+                }
+            } actions: {
                 Button("Grant Folder Access") {
                     grantAccess(for: spec)
                 }
-
-                previewContainer {
-                    FilePreviewView(url: spec.url)
-                }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         }
     }
 
@@ -349,20 +352,25 @@ private extension PodspecView {
         let podspecDirectoryURL = spec.url.deletingLastPathComponent()
         guard let selectedURL = FileAccess.requireReadAccess(
             of: podspecDirectoryURL,
-            directoryURL: spec.accessURL ?? podspecDirectoryURL,
+            directoryURL: podspecDirectoryURL,
             title: NSLocalizedString("Grant Podspec Access", comment: ""),
             prompt: NSLocalizedString("Grant Access", comment: ""),
-            allowsEnclosingDirectory: true
+            allowsEnclosingDirectory: true,
+            message: String(localized: "Choose \(podspecDirectoryURL.path) or an enclosing folder to preview this Podspec.")
         ) else {
             return
         }
 
-        guard let bookmark = SecurityScopedBookmarks.bookmark(for: selectedURL) else {
-            return
-        }
-
-        AppSettings.shared.podspecAccessBookmarks[selectedURL] = bookmark
+        let isAccessing = selectedURL.startAccessingSecurityScopedResource()
+        defer { if isAccessing { selectedURL.stopAccessingSecurityScopedResource() } }
         let reloadedSpec = spec.reloaded(with: selectedURL)
+        if case .content = reloadedSpec.content {
+            if let bookmark = SecurityScopedBookmarks.bookmark(for: selectedURL) {
+                AppSettings.shared.podspecAccessBookmarks[selectedURL] = bookmark
+            } else {
+                feedback.show("Unable to Save Folder Access", isError: true)
+            }
+        }
 
         switch currentPodspec {
         case let .repo(repoSpec):

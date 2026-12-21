@@ -12,11 +12,8 @@ struct PodspecWindowView: View {
                 } else if request.info != nil {
                     PodspecView(podspec: request.info).id(request.id)
                 } else {
-                    ContentUnavailableView(
-                        "Unable to Load Podspec", systemImage: "doc.text.magnifyingglass",
-                        description: Text("Check the module's source and file access, then try again.")
-                    )
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    PodspecLookupFailureView(request: request, windows: windows)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
                 ContentUnavailableView("Select a Module", systemImage: "doc.text.magnifyingglass")

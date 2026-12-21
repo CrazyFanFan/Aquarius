@@ -21,6 +21,8 @@ final class AppSettings: ObservableObject, @unchecked Sendable {
 
     @AppStorage("repoBookMark") var repositoryBookmarks: [URL: Data] = [:]
     @AppStorage("podspecAccessBookmarks") var podspecAccessBookmarks: [URL: Data] = [:]
+    @AppStorage("podspecSearchDirectories") var podspecSearchDirectories: [URL: [URL: Data]] = [:]
+    @AppStorage("podspecFileBookmarks") var podspecFileBookmarks: [URL: [String: Data]] = [:]
 
     private init() {}
 }
