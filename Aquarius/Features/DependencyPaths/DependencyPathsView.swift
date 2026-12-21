@@ -8,7 +8,6 @@
 import SwiftUI
 
 struct DependencyPathsView: View {
-    @Environment(\.dismiss) private var dismiss
     @State private var feedback = OperationFeedback()
     @FocusState private var isModuleSearchFocused: Bool
 
@@ -19,32 +18,44 @@ struct DependencyPathsView: View {
     @State private var filteredPaths: [(offset: Int, path: [String])] = []
 
     var body: some View {
-        VStack(spacing: 0) {
-            SheetHeaderView(title: "Dependency Paths", onClose: { dismiss() }) {
-                Button { isModuleSearchFocused = true } label: { Image(systemName: "magnifyingglass") }
-                    .keyboardShortcut("f", modifiers: .command)
-                    .help("Search Modules")
-                    .accessibilityLabel("Search Modules")
-                Toggle("Show Related Nodes Only", isOn: $model.showsRelatedModulesOnly)
-                    .toggleStyle(.checkbox)
-                Button("Copy All") {
+        HSplitView {
+            sidebar
+            detail.frame(minWidth: 480)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .toolbar {
+            ToolbarItem(placement: .automatic) {
+                Toggle(isOn: $model.showsRelatedModulesOnly) {
+                    Label("Related Only", systemImage: "link")
+                }
+                .toggleStyle(.button)
+                .labelStyle(.titleAndIcon)
+                .fixedSize()
+                .help("Show Related Nodes Only")
+                .accessibilityLabel("Show Related Nodes Only")
+            }
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button { isModuleSearchFocused = true } label: {
+                    Label("Search Modules", systemImage: "magnifyingglass")
+                }
+                .keyboardShortcut("f", modifiers: .command)
+                .help("Search Modules")
+                .accessibilityLabel("Search Modules")
+                Button {
                     feedback.copy(model.paths.map { $0.joined(separator: "\n") }.joined(separator: "\n- - - - - -\n"))
+                } label: {
+                    Label("Copy All", systemImage: "doc.on.doc")
                 }
                 .disabled(model.paths.isEmpty)
-                Button("Copy Deduplicated") {
+                .help("Copy All")
+                Button {
                     feedback.copy(model.paths.reduce(into: Set<String>()) { $0.formUnion($1) }.sorted().joined(separator: "\n"))
+                } label: {
+                    Label("Copy Deduplicated", systemImage: "line.3.horizontal.decrease")
                 }
                 .disabled(model.paths.isEmpty)
+                .help("Copy Deduplicated")
             }
-            .padding(.horizontal, 16)
-            Divider()
-            HSplitView {
-                sidebar
-                detail.frame(minWidth: 480)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .layoutPriority(1)
-
         }
         .modifier(OperationFeedbackModifier(feedback: feedback))
         .onAppear { refreshPaths() }
@@ -53,7 +64,7 @@ struct DependencyPathsView: View {
         .onDisappear { model.cancel() }
         .frame(
             minWidth: 800,
-            minHeight: 560,
+            minHeight: 520,
             alignment: .center
         )
     }

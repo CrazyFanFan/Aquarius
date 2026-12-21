@@ -19,7 +19,6 @@ import SwiftUI
     @ObservationIgnored private var treeBuildTask: Task<Void, Never>?
     @ObservationIgnored private var visibleNodesTask: Task<Void, Never>?
     @ObservationIgnored private var searchDebounceTask: Task<Void, Never>?
-    @ObservationIgnored var podspecLoadTask: Task<Void, Never>?
 
     private(set) var visibleNodes: [TreeNode] = []
     private(set) var visibleSnapshot = DependencyTreeSnapshot()
@@ -112,9 +111,6 @@ import SwiftUI
 
     var isShowingDependents: Bool { browsingDirection == .dependents }
 
-    // for show Podspec
-    var isPodspecPresented: Bool = false
-    @ObservationIgnored var podspec: PodspecInfo?
     @ObservationIgnored var podspecCache: [String: PodspecInfo] = [:]
 
     var showsSubspecs: Bool {

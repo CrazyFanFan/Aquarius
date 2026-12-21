@@ -8,6 +8,8 @@
 import SwiftUI
 
 struct DependencyRowActionsModifier: ViewModifier {
+    @Environment(ToolWindowStore.self) private var toolWindows
+    @Environment(\.openWindow) private var openWindow
     let treeModel: DependencyTreeModel
     var node: TreeNode
     let onInspect: (TreeNode) -> Void
@@ -46,7 +48,8 @@ private extension DependencyRowActionsModifier {
             Divider()
             Text("View Information").font(.headline)
             Button("Show Podspec") {
-                self.treeModel.showPodspec(of: pod)
+                toolWindows.showPodspec(for: pod, in: treeModel)
+                openWindow(id: ToolWindowID.podspec)
             }
 
             Divider()

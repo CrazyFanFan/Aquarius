@@ -111,6 +111,8 @@ private struct ModuleInspectorHeader: View {
 }
 
 private struct ModuleInspectorActions: View {
+    @Environment(ToolWindowStore.self) private var toolWindows
+    @Environment(\.openWindow) private var openWindow
     let treeModel: DependencyTreeModel
     let pod: Pod
     let onShowDependencyPaths: () -> Void
@@ -128,7 +130,10 @@ private struct ModuleInspectorActions: View {
                 }
             }
             GridRow {
-                Button { treeModel.showPodspec(of: pod) } label: {
+                Button {
+                    toolWindows.showPodspec(for: pod, in: treeModel)
+                    openWindow(id: ToolWindowID.podspec)
+                } label: {
                     Label("Show Podspec", systemImage: "doc.text")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

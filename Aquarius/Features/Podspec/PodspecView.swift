@@ -8,7 +8,6 @@
 import SwiftUI
 
 struct PodspecView: View {
-    @Environment(\.dismiss) private var dismiss
     @State private var feedback = OperationFeedback()
     @State private var searchFocusRequest = 0
 
@@ -27,8 +26,6 @@ struct PodspecView: View {
             switch currentPodspec {
             case .none:
                 VStack {
-                    SheetHeaderView(title: "Podspec", onClose: { dismiss() }) { EmptyView() }
-                    Divider()
                     ContentUnavailableView("No Podspec Selected", systemImage: "doc.text.magnifyingglass")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
@@ -51,29 +48,78 @@ struct PodspecView: View {
         }
         .modifier(OperationFeedbackModifier(feedback: feedback))
         .padding(16)
-        .frame(
-            minWidth: 800,
-            idealWidth: 1100,
-            maxWidth: 1400,
-            minHeight: 600,
-            idealHeight: 760,
-            maxHeight: 1000,
-            alignment: .center
-        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .toolbar { windowToolbar }
     }
 }
 
 private extension PodspecView {
+    @ToolbarContentBuilder
+    var windowToolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .primaryAction) {
+            if let file = currentFile {
+                Button { searchFocusRequest += 1 } label: {
+                    Label("Search", systemImage: "magnifyingglass")
+                }
+                .keyboardShortcut("f", modifiers: .command)
+                .disabled(!hasSearchableContent)
+                .help("Search")
+
+                Menu {
+                    Button("Copy Path") { feedback.copy(file.url.path) }
+                    if let repositoryURLString {
+                        Button("Copy Repository URL") { feedback.copy(repositoryURLString) }
+                    }
+                    if case let .content(contents) = file.content {
+                        Button("Copy File Contents") { feedback.copy(contents) }
+                    }
+                } label: {
+                    Label("Copy", systemImage: "doc.on.doc")
+                }
+                .help("Copy Operations")
+
+                Button {
+                    NSWorkspace.shared.selectFile(file.url.path, inFileViewerRootedAtPath: "")
+                } label: {
+                    Label("Show in Finder", systemImage: "folder")
+                }
+                .help("Show in Finder")
+            } else if let repositoryURLString {
+                Button { feedback.copy(repositoryURLString) } label: {
+                    Label("Copy Repository URL", systemImage: "doc.on.doc")
+                }
+                .help("Copy Repository URL")
+            }
+        }
+    }
+
+    var currentFile: DependencyTreeModel.PodspecFile? {
+        switch currentPodspec {
+        case let .local(file): file
+        case let .repo(spec): spec.podspecFile
+        default: nil
+        }
+    }
+
+    var repositoryURLString: String? {
+        switch currentPodspec {
+        case let .repo(spec): spec.repositoryURLString
+        case let .git(spec): spec.repositoryURLString
+        default: nil
+        }
+    }
+
+    var hasSearchableContent: Bool {
+        if let file = currentFile, case .content = file.content { return true }
+        return false
+    }
+
     func localPodspecView(for spec: DependencyTreeModel.PodspecFile) -> some View {
         podspecDetailView(file: spec)
     }
 
     func gitPodspecView(for spec: DependencyTreeModel.GitPodspec) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SheetHeaderView(title: "Podspec", onClose: { dismiss() }) {
-                Button("Copy Repository URL") { feedback.copy(spec.repositoryURLString) }
-            }
-            Divider()
             headerView(
                 title: Text("Git Source"),
                 subtitle: spec.repositoryURLString,
@@ -110,36 +156,15 @@ private extension PodspecView {
     func repositoryPodspecView(for spec: DependencyTreeModel.RepositoryPodspec) -> some View {
         podspecDetailView(
             file: spec.podspecFile,
-            source: ("Repository", spec.repositoryURLString),
-            copyRepoURLAction: {
-                feedback.copy(spec.repositoryURLString)
-            }
+            source: ("Repository", spec.repositoryURLString)
         )
     }
 
     func podspecDetailView(
         file spec: DependencyTreeModel.PodspecFile,
-        source: (title: LocalizedStringKey, value: String)? = nil,
-        copyRepoURLAction: (() -> Void)? = nil
+        source: (title: LocalizedStringKey, value: String)? = nil
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SheetHeaderView(title: "Podspec", onClose: { dismiss() }) {
-                Button { searchFocusRequest += 1 } label: { Image(systemName: "magnifyingglass") }
-                    .keyboardShortcut("f", modifiers: .command)
-                    .help("Search")
-                    .accessibilityLabel("Search")
-                Button("Copy Path") { feedback.copy(spec.url.path) }
-                if let copyRepoURLAction {
-                    Button("Copy Repository URL", action: copyRepoURLAction)
-                }
-                if case let .content(contents) = spec.content {
-                    Button("Copy File Contents") { feedback.copy(contents) }
-                }
-                Button("Show in Finder") {
-                    NSWorkspace.shared.selectFile(spec.url.path, inFileViewerRootedAtPath: "")
-                }
-            }
-            Divider()
             headerView(
                 title: Text(spec.url.lastPathComponent.isEmpty ? "Podspec" : spec.url.lastPathComponent),
                 subtitle: spec.url.deletingLastPathComponent().path,

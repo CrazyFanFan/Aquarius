@@ -2362,6 +2362,88 @@
           }
         }
       }
+    },
+    "Podspec · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podspec · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podspec · %@"
+          }
+        }
+      }
+    },
+    "Dependency Paths · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dependency Paths · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依赖路径 · %@"
+          }
+        }
+      }
+    },
+    "Unable to Load Podspec" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to Load Podspec"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载 Podspec"
+          }
+        }
+      }
+    },
+    "Check the module's source and file access, then try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the module's source and file access, then try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查模块来源和文件访问权限，然后重试。"
+          }
+        }
+      }
+    },
+    "Related Only" : {
+      "extractionState" : "manual",
+      "comment" : "Compact toolbar toggle that restricts candidates to modules connected to the starting module.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Related Only"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅关联"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

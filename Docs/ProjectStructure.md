@@ -4,7 +4,7 @@ Aquarius 按功能组织 UI 和状态，将可复用组件、锁文件模型及�
 
 | 目录 | 职责 |
 | --- | --- |
-| `Aquarius/App` | 应用入口、主窗口、会话和用户偏好 |
+| `Aquarius/App` | 应用入口、窗口状态、会话和用户偏好 |
 | `Aquarius/Models` | Pod、Podfile.lock 数据结构与解析 |
 | `Aquarius/Features/DependencyTree` | 依赖树状态、行快照、导航、列表和模块详情 |
 | `Aquarius/Features/DependencyPaths` | 依赖路径分析及页面 |
@@ -32,6 +32,12 @@ Aquarius 按功能组织 UI 和状态，将可复用组件、锁文件模型及�
 Swift 属性名与持久化名称分开处理。`@AppStorage` 中的旧 key、方向和排序的 `rawValue`、书签模型的类型和字段、CoreData schema、资源名称及导出文本格式保持兼容。未来需要修改这些存储名称时，应单独设计迁移。
 
 `Aquarius/Aquarius.xcdatamodeld` 是 Xcode 当前引用的 CoreData 模型；`Persistence/Aquarius.xcdatamodeld` 保留历史模型文件，不加入编译。工程为代码目录使用文件系统同步分组，持久化与资源引用单独维护。
+
+## 辅助窗口
+
+Podspec 与依赖路径各使用一个独立的 SwiftUI `Window`，由 `ToolWindowStore` 保存明确打开的模块及来源。主列表的选中、搜索和显示方向不驱动窗口内容；再次点击查看操作时更新对应窗口。依赖路径持有打开时的 Pod 图数据，Podspec 保留缓存预览并异步刷新。
+
+搜索和复制操作位于原生工具栏。窗口可移动、缩放，尺寸分别通过 `WindowLifecycleObserver` 保存；支持系统关闭按钮、`⌘W` 和 Escape。关闭时取消对应任务并释放请求，过期的 Podspec 加载结果不会更新已关闭或已切换的窗口。
 
 ## 文件移动与历史
 

@@ -44,33 +44,21 @@ import Foundation
  */
 
 extension DependencyTreeModel {
-    @MainActor func showPodspec(of pod: Pod) {
-        if isPodspecPresented {
-            isPodspecPresented = false
-        }
-
-        if let cache = podspecCache[pod.name] {
-            presentPodspec(cache, for: nil)
-        }
-
-        podspecLoadTask?.cancel()
-        guard let lock = activeLockfile else {
-            assertionFailure("Should never here.")
-            return
-        }
+    @MainActor func loadPodspec(for pod: Pod) async -> PodspecInfo? {
+        guard let lock = activeLockfile, !Task.isCancelled else { return nil }
 
         let lockFileURL = lockFile.url
-        podspecLoadTask = Task.detached(priority: .userInitiated) { [weak self] in
-            guard let podspec = await Self.podspecInfo(for: pod, lock: lock, lockFileURL: lockFileURL),
-                  !Task.isCancelled else {
-                return
-            }
-
-            await MainActor.run {
-                guard !Task.isCancelled else { return }
-                self?.presentPodspec(podspec, for: pod)
-            }
+        let task = Task.detached(priority: .userInitiated) {
+            await Self.podspecInfo(for: pod, lock: lock, lockFileURL: lockFileURL)
         }
+        let info = await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        guard !Task.isCancelled else { return nil }
+        if let info, lockFile.url == lockFileURL { podspecCache[pod.name] = info }
+        return info
     }
 }
 
@@ -104,19 +92,6 @@ private extension DependencyTreeModel {
 
     nonisolated static func normalized(version: String?) -> String? {
         version?.trimmingCharacters(in: .whitespacesAndNewlines.union(.init(charactersIn: "()")))
-    }
-
-    /// UI show podspec
-    /// - Parameters:
-    ///   - podspec: podspec
-    ///   - pod: pod use as cache key, pass nil to skip update cache.
-    @MainActor
-    func presentPodspec(_ podspec: PodspecInfo, for pod: Pod?) {
-        if let pod {
-            podspecCache[pod.name] = podspec
-        }
-        self.podspec = podspec
-        isPodspecPresented = true
     }
 
     nonisolated static func localPodspec(_ path: String, name: String, lockFileURL: URL) -> PodspecInfo {

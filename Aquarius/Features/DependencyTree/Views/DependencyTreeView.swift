@@ -12,7 +12,8 @@ struct DependencyTreeView: View {
     @ObservedObject var settings: AppSettings
     @Bindable var treeModel: DependencyTreeModel
 
-    @State private var pathAnalysisNode: TreeNode?
+    @Environment(ToolWindowStore.self) private var toolWindows
+    @Environment(\.openWindow) private var openWindow
     @State private var navigation: TreeNavigation
 
     init(settings: AppSettings, treeModel: DependencyTreeModel, initialSelection: Pod? = nil) {
@@ -42,12 +43,17 @@ struct DependencyTreeView: View {
 }
 
 private extension DependencyTreeView {
+    func showDependencyPaths(_ node: TreeNode) {
+        toolWindows.showDependencyPaths(for: node.pod, in: treeModel)
+        openWindow(id: ToolWindowID.dependencyPaths)
+    }
+
     @MainActor func mainContent() -> some View {
         HSplitView {
             DependencyTreePane(
                 treeModel: treeModel, useTable: settings.usesTableLayout,
                 ignoresDepth: settings.ignoresNodeDepth,
-                navigation: navigation, pathAnalysisNode: $pathAnalysisNode
+                navigation: navigation, onShowDependencyPaths: showDependencyPaths
             )
                 .frame(minWidth: 380, idealWidth: 470, maxWidth: .infinity)
 
@@ -58,7 +64,7 @@ private extension DependencyTreeView {
             }) { pod in
                 navigation.inspect(pod, rows: treeModel.visibleSnapshot.rows)
             } onShowDependencyPaths: { node in
-                pathAnalysisNode = node
+                showDependencyPaths(node)
             }
             .frame(minWidth: 280, idealWidth: 320, maxWidth: 360)
             .onAppear {
@@ -70,19 +76,6 @@ private extension DependencyTreeView {
             .onChange(of: treeModel.lockFile.url) { _, _ in
                 navigation.reset()
             }
-        }
-        .sheet(isPresented: $treeModel.isPodspecPresented) {
-            PodspecView(podspec: treeModel.podspec)
-        }
-        .sheet(item: $pathAnalysisNode) { node in
-            DependencyPathsView(
-                pod: node.pod,
-                model: .init(
-                    startPod: node.pod,
-                    pods: treeModel.activeLockfile?.pods ?? [],
-                    podsByName: treeModel.podsByName
-                )
-            )
         }
         .searchable(text: $treeModel.searchQuery) {
             if !treeModel.searchSuggestions.isEmpty {
@@ -104,7 +97,7 @@ struct DependencyTreePane: View {
     let useTable: Bool
     let ignoresDepth: Bool
     let navigation: TreeNavigation
-    @Binding var pathAnalysisNode: TreeNode?
+    let onShowDependencyPaths: (TreeNode) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -119,7 +112,7 @@ struct DependencyTreePane: View {
                 useTable: useTable,
                 ignoresDepth: ignoresDepth,
                 navigation: navigation,
-                pathAnalysisNode: $pathAnalysisNode
+                onShowDependencyPaths: onShowDependencyPaths
             )
 
             Divider()
@@ -139,7 +132,7 @@ private struct DependencyTreeListView: View {
     let useTable: Bool
     let ignoresDepth: Bool
     let navigation: TreeNavigation
-    @Binding var pathAnalysisNode: TreeNode?
+    let onShowDependencyPaths: (TreeNode) -> Void
 
     var body: some View {
         if treeModel.visibleSnapshot.rows.isEmpty, treeModel.activeLockfile == nil {
@@ -172,7 +165,7 @@ private struct DependencyTreeListView: View {
                 .modifier(DependencyRowActionsModifier(treeModel: treeModel, node: row.node, onInspect: {
                     navigation.selectFromTree($0.pod, rowID: $0.id, rows: treeModel.visibleSnapshot.rows)
                 }) {
-                    pathAnalysisNode = $0
+                    onShowDependencyPaths($0)
                 })
             }
         }
@@ -206,7 +199,7 @@ private struct DependencyTreeListView: View {
                                 .modifier(DependencyRowActionsModifier(treeModel: treeModel, node: row.node, onInspect: {
                                     navigation.selectFromTree($0.pod, rowID: $0.id, rows: treeModel.visibleSnapshot.rows)
                                 }) {
-                                    pathAnalysisNode = $0
+                                    onShowDependencyPaths($0)
                                 })
                                 .id(row.id)
                         }
@@ -267,4 +260,5 @@ private struct DependencyTreeStatusBar: View {
 
 #Preview {
     DependencyTreeView(settings: .shared, treeModel: .init(lockFile: .preview))
+        .environment(ToolWindowStore())
 }
