@@ -12,9 +12,24 @@ struct DependencyPathsView: View {
 
     var pod: Pod
 
-    @State var model: DependencyPathsModel
+    @State private var model: DependencyPathsModel
     @State private var pathSearchQuery = ""
-    @State private var filteredPaths: [(offset: Int, path: [String])] = []
+    @State private var displayMode = DependencyRelationDisplayMode.graph
+    @State private var filteredResult: DependencyPathFilterResult?
+
+    init(pod: Pod, model: DependencyPathsModel) {
+        self.pod = pod
+        _model = State(initialValue: model)
+    }
+
+    private var filterKey: DependencyPathFilterKey {
+        DependencyPathFilterKey(revision: model.pathsRevision,
+                                query: pathSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+    }
+
+    private var isFilteringPaths: Bool {
+        !filterKey.query.isEmpty && !model.paths.isEmpty && filteredResult?.key != filterKey
+    }
 
     var body: some View {
         HSplitView {
@@ -35,22 +50,52 @@ struct DependencyPathsView: View {
                 .accessibilityLabel("Show Related Nodes Only")
             }
             ToolbarItem(placement: .primaryAction) {
-                CopyToolbarButton(title: "All", help: "Copy All Dependency Paths") {
-                    feedback.copy(model.paths.map { $0.joined(separator: "\n") }.joined(separator: "\n- - - - - -\n"))
+                if displayMode == .graph {
+                    CopyToolbarButton(title: "Relations", help: "Copy Graph Relationships") {
+                        if let graph = model.graphSnapshot { feedback.copy(graph.relationshipText()) }
+                    }.disabled(model.graphSnapshot == nil)
+                } else {
+                    CopyToolbarButton(title: "All", help: "Copy Loaded Shortest Paths") {
+                        feedback.copy(model.paths.map { $0.joined(separator: "\n") }.joined(separator: "\n- - - - - -\n"))
+                    }.disabled(model.paths.isEmpty)
                 }
-                .disabled(model.paths.isEmpty)
             }
             ToolbarItem(placement: .primaryAction) {
-                CopyToolbarButton(title: "Unique", help: "Copy Unique Module Names") {
-                    feedback.copy(model.paths.reduce(into: Set<String>()) { $0.formUnion($1) }.sorted().joined(separator: "\n"))
-                }
-                .disabled(model.paths.isEmpty)
+                CopyToolbarButton(title: displayMode == .graph ? "Modules" : "Unique", help: "Copy Unique Module Names") {
+                    if displayMode == .graph, let graph = model.graphSnapshot {
+                        feedback.copy(graph.moduleNamesText())
+                    } else {
+                        feedback.copy(model.paths.reduce(into: Set<String>()) { $0.formUnion($1) }.sorted().joined(separator: "\n"))
+                    }
+                }.disabled(displayMode == .graph ? model.graphSnapshot == nil : model.paths.isEmpty)
             }
         }
         .modifier(OperationFeedbackModifier(feedback: feedback))
-        .onAppear { refreshPaths() }
-        .onChange(of: model.paths) { _, _ in refreshPaths() }
-        .onChange(of: pathSearchQuery) { _, _ in refreshPaths() }
+        .task(id: filterKey) {
+            let key = filterKey
+            guard !key.query.isEmpty else {
+                filteredResult = nil
+                return
+            }
+            let paths = model.paths
+            let worker = Task.detached(priority: .userInitiated) {
+                try DependencyPathSearch.matchingIndices(in: paths, query: key.query)
+            }
+            do {
+                let indices = try await withTaskCancellationHandler {
+                    try await worker.value
+                } onCancel: { worker.cancel() }
+                guard !Task.isCancelled, filterKey == key else { return }
+                filteredResult = DependencyPathFilterResult(key: key, indices: indices)
+            } catch { }
+        }
+        .onChange(of: displayMode) { _, mode in
+            if mode == .paths { model.loadPathPreview() }
+            else { model.cancelPathPreview() }
+        }
+        .onChange(of: model.graphSnapshot?.id) { _, _ in
+            if displayMode == .paths { model.loadPathPreview() }
+        }
         .onDisappear { model.cancel() }
         .frame(
             minWidth: 800,
@@ -107,36 +152,31 @@ private extension DependencyPathsView {
                         summaryView(summary)
                     }
 
-                    NativeSearchField(text: $pathSearchQuery, prompt: "Search Paths")
-                        .frame(minHeight: 28)
-                        .frame(maxWidth: .infinity)
+                    Picker("Relation View", selection: $displayMode) {
+                        Text("Dependency Graph").tag(DependencyRelationDisplayMode.graph)
+                        Text("Shortest Paths").tag(DependencyRelationDisplayMode.paths)
+                    }.pickerStyle(.segmented)
 
-                    if model.isPathSearchLimited || model.loadsAllPaths {
-                        Toggle(
-                            "Load All Paths",
-                            isOn: Binding(
-                                get: { model.loadsAllPaths },
-                                set: { model.setLoadsAllPaths($0) }
-                            )
-                        )
-                        .toggleStyle(.switch)
-                    }
-
-                    if !model.paths.isEmpty {
-                        Text(pathSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                             ? "Total: \(model.paths.count) path(s)"
-                             : "Total: \(filteredPaths.count) / \(model.paths.count) path(s)")
-                            .foregroundColor(.secondary)
-
-                        if model.isPathSearchLimited {
-                            Text("Showing the first \(DependencyPathsModel.maxPathCount) shortest paths. Use search to narrow the result.")
-                                .foregroundColor(.secondary)
+                    if displayMode == .paths {
+                        NativeSearchField(text: $pathSearchQuery, prompt: "Search Paths")
+                            .frame(minHeight: 28)
+                        if model.isLoadingPaths || isFilteringPaths {
+                            ProgressView(model.isLoadingPaths ? LocalizedStringKey("Loading") : LocalizedStringKey("Filtering Paths"))
+                                .controlSize(.small)
                         }
-                    }
-
-                    if model.isLoadingPaths, !model.paths.isEmpty {
-                        ProgressView("Loading")
-                            .controlSize(.small)
+                        if !model.paths.isEmpty {
+                            Text(filterKey.query.isEmpty || isFilteringPaths
+                                 ? "Total: \(model.paths.count) path(s)"
+                                 : "Total: \(filteredResult?.indices.count ?? 0) / \(model.paths.count) path(s)")
+                                .foregroundStyle(.secondary)
+                        }
+                        if model.didReachPathWorkLimit {
+                            Text("Path preview reached its computation limit. Use the graph to inspect the complete relation.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        } else if model.isPathSearchLimited {
+                            Text("Showing the first \(DependencyPathsModel.maxPathCount) shortest paths. Use search to narrow the result.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
@@ -170,6 +210,7 @@ private extension DependencyPathsView {
             summaryItem("Subgraph Nodes", value: summary.nodeCount)
             summaryItem("Subgraph Edges", value: summary.edgeCount)
             summaryItem("Shortest Depth", value: summary.shortestDepth)
+            if let graph = model.graphSnapshot { summaryItem("Cycles", value: graph.cycleGroups.count) }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -188,37 +229,41 @@ private extension DependencyPathsView {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    func refreshPaths() {
-        let key = pathSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let paths = model.paths.enumerated().map { (offset: $0.offset, path: $0.element) }
-        guard !key.isEmpty else { filteredPaths = paths; return }
-
-        filteredPaths = paths.filter { item in
-            item.path.contains { name in
-                name.lowercased().contains(key)
-            }
-        }
-    }
-
     @ViewBuilder
     var detailContent: some View {
         if model.selectedPod == nil {
             ContentUnavailableView("Select a Module", systemImage: "point.3.connected.trianglepath.dotted")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if model.isLoadingRelation {
+            ProgressView("Loading").frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if displayMode == .graph, let graph = model.graphSnapshot {
+            DependencyGraphView(graph: graph, feedback: feedback).id(graph.id)
         } else if model.isLoadingPaths, model.paths.isEmpty {
             ProgressView("Loading")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if model.paths.isEmpty && model.didReachPathWorkLimit {
+            ContentUnavailableView("Path Preview Limit Reached", systemImage: "point.3.connected.trianglepath.dotted",
+                                   description: Text("Use the dependency graph to inspect the complete relation."))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if model.paths.isEmpty {
             ContentUnavailableView("No dependency path found", systemImage: "point.3.connected.trianglepath.dotted")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if filteredPaths.isEmpty {
+        } else if isFilteringPaths {
+            Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if !filterKey.query.isEmpty && filteredResult?.indices.isEmpty != false {
             ContentUnavailableView("No matching paths", systemImage: "magnifyingglass")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
-                    ForEach(filteredPaths, id: \.offset) { item in
-                        pathSection(index: item.offset, path: item.path)
+                    if filterKey.query.isEmpty {
+                        ForEach(model.paths.indices, id: \.self) { index in
+                            pathSection(index: index, path: model.paths[index])
+                        }
+                    } else {
+                        ForEach(filteredResult?.indices ?? [], id: \.self) { index in
+                            pathSection(index: index, path: model.paths[index])
+                        }
                     }
                 }
                 .padding(.horizontal)
@@ -262,6 +307,18 @@ private extension DependencyPathsView {
         .padding(.top, 8)
     }
 }
+
+private struct DependencyPathFilterKey: Equatable {
+    let revision: Int
+    let query: String
+}
+
+private struct DependencyPathFilterResult {
+    let key: DependencyPathFilterKey
+    let indices: [Int]
+}
+
+private enum DependencyRelationDisplayMode: Hashable { case graph, paths }
 
 private struct DependencyPathCandidateRow: View {
     let node: (pod: Pod, indices: Set<String.Index>?)

@@ -14,7 +14,13 @@ let package = Package(
                 "Info.plist", "Aquarius.entitlements", "Aquarius.xcdatamodeld", "Preview Content",
                 "Models/PodfileLockReader.swift", "Models/LockfileLocation.swift",
                 "Models/PodfileLock.swift", "Models/SpecRepository.swift",
-                "Features/DependencyPaths", "Features/FileLibrary", "Features/Podspec", "Features/Settings",
+                "Features/DependencyPaths/DependencyGraphView.swift",
+                "Features/DependencyPaths/DependencyGraphCanvas.swift",
+                "Features/DependencyPaths/DependencyPathsModel.swift",
+                "Features/DependencyPaths/DependencyPathsView.swift",
+                "Features/DependencyPaths/DependencyPathsWindowView.swift",
+                "Features/DependencyPaths/ModuleSearchModifier.swift",
+                "Features/FileLibrary", "Features/Podspec", "Features/Settings",
                 "Features/DependencyTree/Views", "Features/DependencyTree/Navigation",
                 "Features/DependencyTree/Model/DependencyTreeModel.swift",
                 "Features/DependencyTree/Model/DependencyTreeModel+Copy.swift",
@@ -27,6 +33,9 @@ let package = Package(
             sources: [
                 "Models/Pod.swift", "Features/DependencyTree/Model/TreeNode.swift",
                 "Features/DependencyTree/Model/DependencyTreeSnapshot.swift",
+                "Features/DependencyPaths/DependencyPathSearch.swift",
+                "Features/DependencyPaths/DependencyGraphSnapshot.swift",
+                "Features/DependencyPaths/DependencyGraphLayout.swift",
                 "Infrastructure/Clipboard/Pasteboard.swift", "Infrastructure/Clipboard/VisibleNodesText.swift",
                 "Infrastructure/Clipboard/VisibleNodesCopier.swift"
             ]

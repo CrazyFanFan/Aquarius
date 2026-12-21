@@ -102,6 +102,22 @@
         }
       }
     },
+    "Arranging Modules" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arranging Modules"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在排列模块…"
+          }
+        }
+      }
+    },
     "Automatic" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -689,6 +705,54 @@
         }
       }
     },
+    "Copy Graph Relationships" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Graph Relationships"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制全部图中关系"
+          }
+        }
+      }
+    },
+    "Copy Loaded Shortest Paths" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Loaded Shortest Paths"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制已加载的最短路径"
+          }
+        }
+      }
+    },
+    "Copy Module Name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Module Name"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制模块名"
+          }
+        }
+      }
+    },
     "Copy Name" : {
       "localizations" : {
         "en" : {
@@ -825,6 +889,22 @@
         }
       }
     },
+    "Counts refer to this relation graph." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Counts refer to this relation graph."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数量仅统计当前关系图中的模块。"
+          }
+        }
+      }
+    },
     "Custom Search Directory" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -832,6 +912,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自定义查找目录"
+          }
+        }
+      }
+    },
+    "Cycle: %lld modules" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cycle: %lld modules"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "循环依赖：%lld 个模块"
+          }
+        }
+      }
+    },
+    "Cycles" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cycles"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "循环组"
           }
         }
       }
@@ -951,6 +1063,22 @@
         }
       }
     },
+    "Dependency Graph" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dependency Graph"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关系图"
+          }
+        }
+      }
+    },
     "Dependency Paths" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1013,6 +1141,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "被依赖：%lld"
+          }
+        }
+      }
+    },
+    "Direct Dependencies" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direct Dependencies"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直接依赖"
+          }
+        }
+      }
+    },
+    "Direct References" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direct References"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直接引用"
+          }
+        }
+      }
+    },
+    "Direct References: %lld, Dependencies: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direct References: %lld, Dependencies: %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直接引用：%1$lld，直接依赖：%2$lld"
           }
         }
       }
@@ -1180,6 +1356,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文件"
+          }
+        }
+      }
+    },
+    "Filtering Paths" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtering paths…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在筛选路径…"
+          }
+        }
+      }
+    },
+    "Find a Module in the Graph" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find a Module in the Graph"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在关系图中定位模块"
+          }
+        }
+      }
+    },
+    "Fit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适应窗口"
+          }
+        }
+      }
+    },
+    "Fit the Entire Graph" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fit the Entire Graph"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缩放以查看完整关系图"
+          }
+        }
+      }
+    },
+    "Focus the Selected Module" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus the Selected Module"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聚焦选中模块"
           }
         }
       }
@@ -1413,6 +1669,7 @@
       }
     },
     "Load All Paths" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1477,6 +1734,22 @@
         }
       }
     },
+    "Matches: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matches: %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匹配：%lld"
+          }
+        }
+      }
+    },
     "Model:" : {
       "localizations" : {
         "en" : {
@@ -1511,6 +1784,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模块：%@ · 版本：%@"
+          }
+        }
+      }
+    },
+    "Modules" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modules"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模块"
           }
         }
       }
@@ -1723,6 +2012,22 @@
         }
       }
     },
+    "None" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无"
+          }
+        }
+      }
+    },
     "Nothing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1817,6 +2122,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "路径"
+          }
+        }
+      }
+    },
+    "Path Preview Limit Reached" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Path Preview Limit Reached"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路径预览达到计算上限"
+          }
+        }
+      }
+    },
+    "Path preview reached its computation limit. Use the graph to inspect the complete relation." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Path preview reached its computation limit. Use the graph to inspect the complete relation."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路径预览已达到计算上限，可通过关系图查看完整关联。"
           }
         }
       }
@@ -1991,6 +2328,22 @@
         }
       }
     },
+    "Referenced By" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Referenced By"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引用此模块"
+          }
+        }
+      }
+    },
     "Related Only" : {
       "comment" : "Compact toolbar toggle that restricts candidates to modules connected to the starting module.",
       "extractionState" : "manual",
@@ -2005,6 +2358,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仅关联"
+          }
+        }
+      }
+    },
+    "Relation View" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relation View"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关系视图"
+          }
+        }
+      }
+    },
+    "Relations" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relations"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关系"
           }
         }
       }
@@ -2276,6 +2661,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最短深度"
+          }
+        }
+      }
+    },
+    "Shortest Paths" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shortest Paths"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最短路径"
           }
         }
       }
@@ -2949,6 +3350,22 @@
         }
       }
     },
+    "Use the dependency graph to inspect the complete relation." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use the dependency graph to inspect the complete relation."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请通过关系图查看完整关联。"
+          }
+        }
+      }
+    },
     "Version" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2972,6 +3389,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "属性"
+          }
+        }
+      }
+    },
+    "Zoom In" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom In"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放大"
+          }
+        }
+      }
+    },
+    "Zoom Out" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom Out"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缩小"
           }
         }
       }

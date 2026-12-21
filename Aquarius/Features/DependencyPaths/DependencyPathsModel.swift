@@ -16,23 +16,6 @@ enum DependencyPathGroup: String, Hashable {
     case dependents = "Requiring Modules"
 }
 
-struct DependencyPathSummary: Hashable {
-    let nodeCount: Int
-    let edgeCount: Int
-    let shortestDepth: Int
-    let subgraph: DependencySubgraph
-}
-
-struct DependencySubgraph: Hashable {
-    let levels: [[String]]
-    let edges: [DependencyEdge]
-}
-
-struct DependencyEdge: Hashable {
-    let from: String
-    let to: String
-}
-
 @MainActor @Observable final class DependencyPathsModel {
     nonisolated static let maxPathCount = 20
 
@@ -40,9 +23,14 @@ struct DependencyEdge: Hashable {
     private(set) var selectedPod: Pod?
     private(set) var isLoadingPaths: Bool = false
     private(set) var isPathSearchLimited: Bool = false
-    private(set) var loadsAllPaths: Bool = false
+    private(set) var isLoadingRelation = false
+    private(set) var graphSnapshot: DependencyGraphSnapshot?
+    private(set) var didReachPathWorkLimit = false
     private(set) var summary: DependencyPathSummary?
-    private(set) var paths: [[String]] = []
+    private(set) var pathsRevision = 0
+    private(set) var paths: [[String]] = [] {
+        didSet { pathsRevision += 1 }
+    }
 
     @ObservationIgnored private(set) var pods: [Pod]
     @ObservationIgnored private(set) var relatedPodGroups: [(DependencyPathGroup, [Pod])]?
@@ -76,89 +64,11 @@ struct DependencyEdge: Hashable {
         }
     }
 
+    @ObservationIgnored private var relationLoadTask: Task<Void, Never>?
     @ObservationIgnored private var pathLoadTask: Task<Void, Never>?
+    @ObservationIgnored private var relationRequestID: UUID?
     @ObservationIgnored private var pathRequestID: UUID?
-    @ObservationIgnored private var selectedGroup: DependencyPathGroup?
-    @ObservationIgnored private var selectedCacheKey: SelectionCacheKey?
-    @ObservationIgnored private var selectedResultCache: [Bool: PathLoadResult] = [:]
-
-    private struct SelectionCacheKey: Hashable {
-        let group: DependencyPathGroup
-        let podName: String
-    }
-
-    private struct PathLoadResult: Hashable {
-        let summary: DependencyPathSummary?
-        let paths: [[String]]
-        let isLimited: Bool
-    }
-
-    actor PathCache {
-        private var cache: [String: [[String]]] = [:]
-        private var continuations: [String: [UUID: CheckedContinuation<[[String]], Error>]] = [:]
-
-        func cache(_ paths: [[String]], for node: String) {
-            cache[node] = paths
-
-            if let continuations = continuations.removeValue(forKey: node) {
-                for continuation in continuations.values {
-                    continuation.resume(returning: paths)
-                }
-            }
-        }
-
-        func fail(_ error: Error, for node: String) {
-            if let continuations = continuations.removeValue(forKey: node) {
-                for continuation in continuations.values {
-                    continuation.resume(throwing: error)
-                }
-            }
-        }
-
-        func pathsOrWait(for node: String) async throws -> [[String]]? {
-            if let paths = cache[node] {
-                return paths
-            }
-            if continuations[node] != nil {
-                return try await wait(for: node)
-            }
-            continuations[node] = [:]
-            return nil
-        }
-
-        private func cancelContinuation(_ id: UUID, for node: String) {
-            if let continuation = continuations[node]?.removeValue(forKey: id) {
-                continuation.resume(throwing: CancellationError())
-            }
-
-            if continuations[node]?.isEmpty == true {
-                continuations.removeValue(forKey: node)
-            }
-        }
-
-        private func wait(for node: String) async throws -> [[String]] {
-            let id = UUID()
-
-            return try await withTaskCancellationHandler {
-                try await withCheckedThrowingContinuation { continuation in
-                    if continuations[node] != nil {
-                        continuations[node]?[id] = continuation
-                    } else {
-                        continuations[node] = [id: continuation]
-                    }
-                }
-            } onCancel: {
-                Task {
-                    await self.cancelContinuation(id, for: node)
-                }
-            }
-        }
-    }
-
-    struct StackFrame {
-        let currentNode: String
-        let path: [String]
-    }
+    @ObservationIgnored private var hasLoadedPathPreview = false
 
     init(startPod: Pod, pods: [Pod], podsByName: [String: Pod]) {
         self.startPod = startPod
@@ -239,12 +149,9 @@ struct DependencyEdge: Hashable {
         }
 
         let maxDepth = depths.values.max() ?? 0
-        let levels = (0 ... maxDepth).map { depth in
-            depths
-                .filter { $0.value == depth }
-                .map(\.key)
-                .sorted()
-        }
+        var levels = Array(repeating: [String](), count: maxDepth + 1)
+        for (node, depth) in depths { levels[depth].append(node) }
+        for depth in levels.indices { levels[depth].sort() }
 
         return DependencySubgraph(levels: levels, edges: edges)
     }
@@ -301,256 +208,118 @@ struct DependencyEdge: Hashable {
         return nil
     }
 
-    @inline(__always)
     nonisolated static func findPaths(
-        from startName: String,
-        to endName: String,
-        graph: [String: [String]]
+        from startName: String, to endName: String, graph: [String: [String]]
     ) throws -> (paths: [[String]], isLimited: Bool) {
-        try Task.checkCancellation()
-
-        var result: [[String]] = []
-        var queue: [[String]] = [[startName]]
-        var head = 0
-
-        while head < queue.count {
-            try Task.checkCancellation()
-
-            let path = queue[head]
-            head += 1
-            guard let node = path.last else { continue }
-
-            if node == endName {
-                result.append(path)
-                if result.count >= maxPathCount {
-                    return (result, true)
-                }
-                continue
-            }
-
-            for nextNode in graph[node] ?? [] {
-                if !path.contains(nextNode) {
-                    queue.append(path + [nextNode])
-                }
-            }
-        }
-
-        return (result, false)
-    }
-
-    @inline(__always)
-    nonisolated static func findAllPaths(
-        from startName: String,
-        to endName: String,
-        graph: [String: [String]]
-    ) async throws -> [[String]] {
-        try await findAllPaths(from: startName, to: endName, graph: graph, pathCache: PathCache())
-    }
-
-    nonisolated static func findAllPaths(
-        from startName: String,
-        to endName: String,
-        graph: [String: [String]],
-        pathCache: PathCache
-    ) async throws -> [[String]] {
-        try Task.checkCancellation()
-
-        var result: [[String]] = []
-        var stack = [StackFrame(currentNode: startName, path: [startName])]
-
-        while !stack.isEmpty {
-            try Task.checkCancellation()
-
-            let frame = stack.removeLast()
-            let currentNode = frame.currentNode
-            let path = frame.path
-
-            if currentNode == endName {
-                result.append(path)
-                continue
-            }
-
-            if let cachedPaths = try await pathCache.pathsOrWait(for: currentNode) {
-                if !cachedPaths.isEmpty {
-                    result.append(contentsOf: cachedPaths.map { path + $0 })
-                }
-                continue
-            }
-
-            guard let nextNodes = graph[currentNode], !nextNodes.isEmpty else {
-                await pathCache.cache([], for: currentNode)
-                continue
-            }
-
-            do {
-                let currentResult = try await withThrowingTaskGroup(of: (Int, [[String]]).self) { taskGroup in
-                    for (index, nextNode) in nextNodes.enumerated() {
-                        taskGroup.addTask {
-                            let paths = try await findAllPaths(from: nextNode, to: endName, graph: graph, pathCache: pathCache)
-                            return (index, paths)
-                        }
-                    }
-
-                    var pathsByChildIndex: [Int: [[String]]] = [:]
-
-                    for try await (index, paths) in taskGroup {
-                        pathsByChildIndex[index] = paths
-                    }
-
-                    return pathsByChildIndex.sorted { $0.key < $1.key }.flatMap(\.value)
-                }
-
-                result += currentResult.map { path + $0 }
-                await pathCache.cache(currentResult, for: currentNode)
-            } catch {
-                await pathCache.fail(error, for: currentNode)
-                throw error
-            }
-        }
-
-        return result
+        try DependencyPathSearch.shortestPaths(from: startName, to: endName, graph: graph, limit: maxPathCount)
     }
 
     func select(_ group: DependencyPathGroup, _ pod: Pod) {
         guard pod.name != startPod.name, pod != selectedPod else { return }
-        loadsAllPaths = false
-        loadPaths(group: group, pod: pod, loadsAllPaths: false, clearsExistingResult: true)
-    }
-
-    func setLoadsAllPaths(_ value: Bool) {
-        guard value != loadsAllPaths else { return }
-        loadsAllPaths = value
-
-        guard let selectedPod, let selectedGroup else { return }
-
-        loadPaths(group: selectedGroup, pod: selectedPod, loadsAllPaths: value, clearsExistingResult: false)
-    }
-
-    private func loadPaths(
-        group: DependencyPathGroup,
-        pod: Pod,
-        loadsAllPaths: Bool,
-        clearsExistingResult: Bool
-    ) {
-        isLoadingPaths = true
-
-        pathLoadTask?.cancel()
+        cancel()
         selectedPod = pod
-        selectedGroup = group
-        let cacheKey = SelectionCacheKey(group: group, podName: pod.name)
-        if selectedCacheKey != cacheKey {
-            selectedCacheKey = cacheKey
-            selectedResultCache = [:]
+        isLoadingRelation = true
+        let token = UUID()
+        relationRequestID = token
+        let origin = startPod.name, destination = pod.name, graph = dependenciesByName
+        relationLoadTask = Task.detached(priority: .userInitiated) { [weak self] in
+            do {
+                var from = group == .dependents ? destination : origin
+                var to = group == .dependents ? origin : destination
+                var summary = try Self.summarizeRelation(from: from, to: to, graph: graph)
+                if group == .all && summary == nil {
+                    swap(&from, &to)
+                    summary = try Self.summarizeRelation(from: from, to: to, graph: graph)
+                }
+                let snapshot = try summary.map {
+                    try DependencyGraphSnapshot(subgraph: $0.subgraph, from: from, to: to)
+                }
+                try Task.checkCancellation()
+                await MainActor.run {
+                    guard let self, self.relationRequestID == token, !Task.isCancelled else { return }
+                    self.summary = summary
+                    self.graphSnapshot = snapshot
+                    self.isLoadingRelation = false
+                    self.relationLoadTask = nil
+                    self.relationRequestID = nil
+                }
+            } catch {
+                await MainActor.run {
+                    guard let self, self.relationRequestID == token else { return }
+                    self.isLoadingRelation = false
+                    self.relationLoadTask = nil
+                    self.relationRequestID = nil
+                }
+            }
         }
-        if let cachedResult = selectedResultCache[loadsAllPaths] {
-            summary = cachedResult.summary
-            paths = cachedResult.paths
-            isPathSearchLimited = cachedResult.isLimited
-            isLoadingPaths = false
-            pathLoadTask = nil
-            pathRequestID = nil
-            return
-        }
-        if clearsExistingResult {
-            paths = []
-            summary = nil
-            isPathSearchLimited = false
-        }
+    }
+
+    /// Path enumeration is optional. The default graph view only constructs nodes and edges.
+    func loadPathPreview() {
+        guard let graph = graphSnapshot, !hasLoadedPathPreview, !isLoadingPaths else { return }
+        isLoadingPaths = true
         let token = UUID()
         pathRequestID = token
-        let startName = startPod.name
-        let endName = pod.name
-        let graph = dependenciesByName
         pathLoadTask = Task.detached(priority: .userInitiated) { [weak self] in
             do {
-                var result: (paths: [[String]], isLimited: Bool) = ([], false)
-                var summary: DependencyPathSummary?
-                switch group {
-                case .all:
-                    summary = try Self.summarizeRelation(from: startName, to: endName, graph: graph)
-                    if summary != nil {
-                        result = try await Self.findPaths(from: startName, to: endName, graph: graph, loadsAllPaths: loadsAllPaths)
-                    }
-                    if result.paths.isEmpty {
-                        try Task.checkCancellation()
-                        summary = try Self.summarizeRelation(from: endName, to: startName, graph: graph)
-                        if summary != nil {
-                            result = try await Self.findPaths(from: endName, to: startName, graph: graph, loadsAllPaths: loadsAllPaths)
-                        }
-                    }
-                case .dependencies:
-                    summary = try Self.summarizeRelation(from: startName, to: endName, graph: graph)
-                    if summary != nil {
-                        result = try await Self.findPaths(from: startName, to: endName, graph: graph, loadsAllPaths: loadsAllPaths)
-                    }
-                case .dependents:
-                    summary = try Self.summarizeRelation(from: endName, to: startName, graph: graph)
-                    if summary != nil {
-                        result = try await Self.findPaths(from: endName, to: startName, graph: graph, loadsAllPaths: loadsAllPaths)
-                    }
-                }
-
+                let result = try DependencyPathSearch.shortestPaths(
+                    from: graph.nodes[graph.startIndex].name, to: graph.nodes[graph.endIndex].name,
+                    graph: graph.adjacencyByName(), limit: Self.maxPathCount, frameLimit: 50_000
+                )
                 try Task.checkCancellation()
                 await MainActor.run {
                     guard let self, self.pathRequestID == token, !Task.isCancelled else { return }
-                    self.summary = summary
                     self.paths = result.paths
                     self.isPathSearchLimited = result.isLimited
-                    self.selectedResultCache[loadsAllPaths] = PathLoadResult(
-                        summary: summary,
-                        paths: result.paths,
-                        isLimited: result.isLimited
-                    )
-                    self.isLoadingPaths = false
-                    self.pathLoadTask = nil
-                    self.pathRequestID = nil
+                    self.finishPathPreview()
                 }
-            } catch is CancellationError {
+            } catch DependencyPathSearch.SearchError.explorationLimitReached(let paths) {
+                await MainActor.run {
+                    guard let self, self.pathRequestID == token, !Task.isCancelled else { return }
+                    self.paths = paths
+                    self.isPathSearchLimited = true
+                    self.didReachPathWorkLimit = true
+                    self.finishPathPreview()
+                }
+            } catch {
                 await MainActor.run {
                     guard let self, self.pathRequestID == token else { return }
                     self.isLoadingPaths = false
                     self.pathLoadTask = nil
                     self.pathRequestID = nil
                 }
-            } catch {
-                await MainActor.run {
-                    guard let self, self.pathRequestID == token, !Task.isCancelled else { return }
-                    self.summary = nil
-                    self.paths = []
-                    self.isPathSearchLimited = false
-                    self.isLoadingPaths = false
-                    self.pathLoadTask = nil
-                    self.pathRequestID = nil
-                }
             }
         }
     }
 
-    func cancel() {
+    private func finishPathPreview() {
+        hasLoadedPathPreview = true
+        isLoadingPaths = false
+        pathLoadTask = nil
+        pathRequestID = nil
+    }
+
+    func cancelPathPreview() {
         pathLoadTask?.cancel()
         pathLoadTask = nil
         pathRequestID = nil
         isLoadingPaths = false
+    }
+
+    func cancel() {
+        relationLoadTask?.cancel()
+        relationLoadTask = nil
+        relationRequestID = nil
+        cancelPathPreview()
+        isLoadingRelation = false
         isPathSearchLimited = false
+        didReachPathWorkLimit = false
         summary = nil
-        selectedResultCache = [:]
-        selectedCacheKey = nil
+        graphSnapshot = nil
+        paths = []
+        hasLoadedPathPreview = false
     }
 
-    @inline(__always)
-    private nonisolated static func findPaths(
-        from startName: String,
-        to endName: String,
-        graph: [String: [String]],
-        loadsAllPaths: Bool
-    ) async throws -> (paths: [[String]], isLimited: Bool) {
-        if loadsAllPaths {
-            let paths = try await findAllPaths(from: startName, to: endName, graph: graph)
-            return (paths, false)
-        }
-
-        return try findPaths(from: startName, to: endName, graph: graph)
-    }
 }
 
 private extension DependencyPathsModel {
