@@ -13,8 +13,7 @@ struct TreeDefaultsSettingsView: View {
     @Binding var showsSubspecs: Bool
 
     var body: some View {
-        Group {
-            Picker("Default Sort Order", selection: $sortOrder) {
+        Picker("Default Sort Order", selection: $sortOrder) {
                 ForEach(TreeSortOrder.allCases, id: \.self) { rule in
                     Label { Text(rule.title) } icon: { Image(systemName: rule.systemImage) }
                         .tag(rule)
@@ -28,9 +27,7 @@ struct TreeDefaultsSettingsView: View {
             }
 
             Toggle("Show Submodules by Default", isOn: $showsSubspecs)
-        }
     }
-
 }
 
 #Preview {

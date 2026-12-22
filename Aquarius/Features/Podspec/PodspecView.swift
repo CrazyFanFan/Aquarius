@@ -64,13 +64,14 @@ private extension PodspecView {
                 .keyboardShortcut("f", modifiers: .command)
                 .disabled(!hasSearchableContent)
                 .help("Search")
-
             }
         }
         ToolbarItem(placement: .primaryAction) {
             if let file = currentFile {
                 CopyToolbarButton(title: "Contents", help: "Copy File Contents") {
-                    if case let .content(contents) = file.content { feedback.copy(contents) }
+                    if case let .content(contents) = file.content {
+                        feedback.copy(contents)
+                    }
                 }
                 .disabled(!hasSearchableContent)
             }
@@ -116,7 +117,9 @@ private extension PodspecView {
     }
 
     var hasSearchableContent: Bool {
-        if let file = currentFile, case .content = file.content { return true }
+        if let file = currentFile, case .content = file.content {
+            return true
+        }
         return false
     }
 
@@ -153,7 +156,6 @@ private extension PodspecView {
                          symbol: "doc.text.magnifyingglass", tone: .neutral)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-
     }
 
     func repositoryPodspecView(for spec: DependencyTreeModel.RepositoryPodspec) -> some View {
@@ -184,7 +186,6 @@ private extension PodspecView {
             podspecContentView(for: spec)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-
     }
 
     @ViewBuilder
@@ -254,7 +255,7 @@ private extension PodspecView {
         }
     }
 
-    func previewContainer<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    func previewContainer(@ViewBuilder content: () -> some View) -> some View {
         content()
             .padding(10)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -338,7 +339,11 @@ private extension PodspecView {
         }
 
         let isAccessing = selectedURL.startAccessingSecurityScopedResource()
-        defer { if isAccessing { selectedURL.stopAccessingSecurityScopedResource() } }
+        defer {
+            if isAccessing {
+                selectedURL.stopAccessingSecurityScopedResource()
+            }
+        }
         let reloadedSpec = spec.reloaded(with: selectedURL)
         if case .content = reloadedSpec.content {
             if let bookmark = SecurityScopedBookmarks.bookmark(for: selectedURL) {

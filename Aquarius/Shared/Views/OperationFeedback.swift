@@ -15,7 +15,10 @@ import SwiftUI
     }
 
     func copy(_ text: String) {
-        if Pasteboard.write(text) { show("Copied") }
-        else { show("Failed to copy text.", isError: true) }
+        if Pasteboard.write(text) {
+            show("Copied")
+        } else {
+            show("Failed to copy text.", isError: true)
+        }
     }
 }

@@ -55,7 +55,9 @@ struct FileSidebarView: View {
         }
         .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 240)
         .onAppear {
-            guard !didRunInitialUpdate else { return }
+            guard !didRunInitialUpdate else {
+                return
+            }
             didRunInitialUpdate = true
             Task { @MainActor in
                 await Task.yield()
@@ -119,10 +121,14 @@ private extension FileSidebarView {
         var migratedLocks: [Lock] = []
 
         for lock in legacyLocks {
-            guard let bookmark = lock.bookmark, let id = lock.id, let timestamp = lock.timestamp else { continue }
+            guard let bookmark = lock.bookmark, let id = lock.id, let timestamp = lock.timestamp else {
+                continue
+            }
             migratedLocks.append(lock)
 
-            guard !existingIDs.contains(id) else { continue }
+            guard !existingIDs.contains(id) else {
+                continue
+            }
             modelContext.insert(LockBookmark(
                 bookmark: bookmark,
                 id: id,
@@ -133,7 +139,9 @@ private extension FileSidebarView {
             ))
         }
 
-        guard !migratedLocks.isEmpty else { return }
+        guard !migratedLocks.isEmpty else {
+            return
+        }
 
         do {
             try modelContext.save()
@@ -145,7 +153,6 @@ private extension FileSidebarView {
         }
     }
 }
-
 
 #Preview {
     FileSidebarView(settings: .shared, session: .shared)

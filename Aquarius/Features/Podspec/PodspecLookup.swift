@@ -27,27 +27,40 @@ struct PodspecLookupContext: Sendable {
         version = pod.versionInfo?.version.trimmingCharacters(in: .whitespacesAndNewlines.union(.init(charactersIn: "()")))
         self.lockfileURL = lockfileURL
         if let config = lockfile?.externalSources[name] {
-            if let path = config[":path"] { source = .directory(path) }
-            else if let path = config[":podspec"] { source = .file(path) }
-            else if let git = config[":git"] {
+            if let path = config[":path"] {
+                source = .directory(path)
+            } else if let path = config[":podspec"] {
+                source = .file(path)
+            } else if let git = config[":git"] {
                 let checkout = lockfile?.checkoutOptions[name] ?? [:]
-                if let commit = config[":commit"] { source = .git(.init(repositoryURLString: git, revision: .commit(commit))) }
-                else if let tag = config[":tag"] { source = .git(.init(repositoryURLString: git, revision: .tag(tag))) }
-                else if let branch = config[":branch"], let commit = checkout[":commit"] {
+                if let commit = config[":commit"] {
+                    source = .git(.init(repositoryURLString: git, revision: .commit(commit)))
+                } else if let tag = config[":tag"] {
+                    source = .git(.init(repositoryURLString: git, revision: .tag(tag)))
+                } else if let branch = config[":branch"], let commit = checkout[":commit"] {
                     source = .git(.init(repositoryURLString: git, revision: .branch(branch: branch, commit: commit)))
-                } else if let commit = checkout[":commit"] { source = .git(.init(repositoryURLString: git, revision: .autoCommit(commit))) }
-                else { source = .unavailable(git) }
-            } else { source = .unrecorded }
+                } else if let commit = checkout[":commit"] {
+                    source = .git(.init(repositoryURLString: git, revision: .autoCommit(commit)))
+                } else {
+                    source = .unavailable(git)
+                }
+            } else {
+                source = .unrecorded
+            }
         } else if let repository = lockfile?.specRepos.first(where: { $0.pods.contains(name) }) {
             source = .repository(repository.urlString)
-        } else { source = .unrecorded }
+        } else {
+            source = .unrecorded
+        }
     }
 
     func localURL(_ path: String) -> URL? {
         if let url = URL(string: path), let scheme = url.scheme {
             return scheme == "file" ? url : nil
         }
-        if path.hasPrefix("/") { return URL(fileURLWithPath: path) }
+        if path.hasPrefix("/") {
+            return URL(fileURLWithPath: path)
+        }
         return projectURL.appendingPathComponent(path).standardizedFileURL
     }
 }
@@ -62,6 +75,7 @@ struct PodspecLookupResult: Sendable {
         let status: Status
         var id: URL { url }
     }
+
     let info: DependencyTreeModel.PodspecInfo?
     let locations: [Location]
     let reason: Reason?
@@ -73,8 +87,11 @@ struct PodspecLookupResult: Sendable {
         var indices: [URL: Int] = [:]
         for location in locations {
             let key = location.url.standardizedFileURL
-            if let index = indices[key] { unique[index] = location }
-            else { indices[key] = unique.count; unique.append(location) }
+            if let index = indices[key] {
+                unique[index] = location
+            } else {
+                indices[key] = unique.count; unique.append(location)
+            }
         }
         self.locations = unique
     }
@@ -85,6 +102,7 @@ enum PodspecLookup {
         let url: URL
         let kind: PodspecLookupResult.Location.Kind
     }
+
     struct Options: Sendable {
         var roots: [Root]
         var scopes: [URL]
@@ -98,21 +116,31 @@ enum PodspecLookup {
             var urls: [URL] = []
             var updated = bookmarks
             for (key, data) in bookmarks.sorted(by: { $0.key.absoluteString < $1.key.absoluteString }) {
-                guard let resolved = SecurityScopedBookmarks.resolve(data) else { continue }
+                guard let resolved = SecurityScopedBookmarks.resolve(data) else {
+                    continue
+                }
                 urls.append(resolved.url)
-                if let refreshed = resolved.refreshedBookmark { updated[key] = refreshed }
+                if let refreshed = resolved.refreshedBookmark {
+                    updated[key] = refreshed
+                }
             }
             return (urls, updated)
         }
         let (repositoryScopes, repositories) = resolve(settings.repositoryBookmarks)
-        if repositories != settings.repositoryBookmarks { settings.repositoryBookmarks = repositories }
+        if repositories != settings.repositoryBookmarks {
+            settings.repositoryBookmarks = repositories
+        }
         scopes += repositoryScopes
         let (folderScopes, folders) = resolve(settings.podspecAccessBookmarks)
-        if folders != settings.podspecAccessBookmarks { settings.podspecAccessBookmarks = folders }
+        if folders != settings.podspecAccessBookmarks {
+            settings.podspecAccessBookmarks = folders
+        }
         scopes += folderScopes
         let storedDirectories = settings.podspecSearchDirectories[context.projectURL] ?? [:]
         let (customScopes, directories) = resolve(storedDirectories)
-        if directories != storedDirectories { settings.podspecSearchDirectories[context.projectURL] = directories }
+        if directories != storedDirectories {
+            settings.podspecSearchDirectories[context.projectURL] = directories
+        }
         scopes += customScopes
         var selectedFile: URL?
         if let data = settings.podspecFileBookmarks[context.projectURL]?[context.selectionKey],
@@ -163,17 +191,25 @@ enum PodspecLookup {
             usesCustomRootsOnly = true
             if let directory = context.localURL(path) {
                 let result = local(context, directory: directory, options: options, locations: locations)
-                if result.info != nil { return result }
+                if result.info != nil {
+                    return result
+                }
                 locations = result.locations
-            } else { fallbackReason = .sourceUnavailable }
+            } else {
+                fallbackReason = .sourceUnavailable
+            }
         case let .file(path):
             usesCustomRootsOnly = true
             if let url = context.localURL(path) {
                 let scope = coveringScope(for: url, in: options.scopes)
                 let file = withAccess(to: url, scopes: options.scopes) { read(url, scope: scope) }
                 locations.append(.init(url: url, kind: .selectedFile, status: status(of: file)))
-                if let file { return .init(info: .local(file), locations: locations, reason: nil) }
-            } else { fallbackReason = .sourceUnavailable }
+                if let file {
+                    return .init(info: .local(file), locations: locations, reason: nil)
+                }
+            } else {
+                fallbackReason = .sourceUnavailable
+            }
         case .unavailable:
             usesCustomRootsOnly = true
             fallbackReason = .sourceUnavailable
@@ -184,36 +220,51 @@ enum PodspecLookup {
             return .init(info: nil, locations: locations, reason: .versionUnavailable)
         }
         for root in options.roots {
-            if usesCustomRootsOnly && root.kind != .custom { continue }
-            if Task.isCancelled { return .init(info: nil, locations: locations, reason: .notFound) }
+            if usesCustomRootsOnly, root.kind != .custom {
+                continue
+            }
+            if Task.isCancelled {
+                return .init(info: nil, locations: locations, reason: .notFound)
+            }
             let result: (DependencyTreeModel.PodspecFile?, PodspecLookupResult.Location.Status) = withAccess(to: root.url, scopes: options.scopes) {
                 do {
                     let children = try FileManager.default.contentsOfDirectory(at: root.url, includingPropertiesForKeys: [.isDirectoryKey])
                         .sorted { $0.path < $1.path }
                     let urls = try candidates(context, version: version, root: root, children: children)
                     for url in urls {
-                        if Task.isCancelled { break }
+                        if Task.isCancelled {
+                            break
+                        }
                         if let file = read(url, scope: coveringScope(for: url, in: options.scopes)), matches(file, context: context) {
                             return (file, status(of: file))
                         }
                     }
                     return (nil, .searched)
                 } catch {
-                    if FileReadAccess.isPermissionError(error) { return (nil, .permissionRequired) }
-                    if isMissing(error) { return (nil, .missing) }
+                    if FileReadAccess.isPermissionError(error) {
+                        return (nil, .permissionRequired)
+                    }
+                    if isMissing(error) {
+                        return (nil, .missing)
+                    }
                     return (nil, .failed)
                 }
             }
             locations.append(.init(url: root.url, kind: root.kind, status: result.1))
             if let file = result.0 {
-                let info: DependencyTreeModel.PodspecInfo
-                if case let .repository(repository) = context.source {
-                    info = .repo(.init(repositoryURLString: repository, podspecFile: file))
-                } else { info = .local(file) }
+                let info: DependencyTreeModel.PodspecInfo = if case let .repository(repository) = context.source {
+                    .repo(.init(repositoryURLString: repository, podspecFile: file))
+                } else {
+                    .local(file)
+                }
                 return .init(info: info, locations: locations, reason: nil)
             }
         }
-        let denied = locations.contains { if case .permissionRequired = $0.status { return true }; return false }
+        let denied = locations.contains {
+            if case .permissionRequired = $0.status {
+                return true
+            }; return false
+        }
         return .init(info: nil, locations: locations, reason: denied ? .permissionRequired : fallbackReason)
     }
 
@@ -228,9 +279,15 @@ enum PodspecLookup {
     }
 
     private static func candidates(_ context: PodspecLookupContext, version: String, root: Root, children: [URL]) throws -> [URL] {
-        let repository: String? = if case let .repository(value) = context.source { value } else { nil }
+        let repository: String? = if case let .repository(value) = context.source {
+            value
+        } else {
+            nil
+        }
         let repositories = children.filter { url in
-            if let repository { return repositoryMatches(url, repository: repository) }
+            if let repository {
+                return repositoryMatches(url, repository: repository)
+            }
             return true
         }
         let digest = Insecure.MD5.hash(data: Data(context.name.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -247,7 +304,11 @@ enum PodspecLookup {
             bases += sources.sorted { $0.path < $1.path }.filter { url in
                 repository.map { repositoryMatches(url, repository: $0) } ?? true
             }
-        } catch { if !isMissing(error) { throw error } }
+        } catch {
+            if !isMissing(error) {
+                throw error
+            }
+        }
         var urls: [URL] = []
         for base in bases {
             for ext in ["podspec.json", "podspec"] {
@@ -257,7 +318,9 @@ enum PodspecLookup {
                          base.appendingPathComponent("Specs/" + hashPath + "/" + context.name + "/" + version + "/" + filename),
                          base.appendingPathComponent(hashPath + "/" + context.name + "/" + version + "/" + filename),
                          base.appendingPathComponent(version + "/" + filename)]
-                if root.kind == .custom { urls.append(base.appendingPathComponent(filename)) }
+                if root.kind == .custom {
+                    urls.append(base.appendingPathComponent(filename))
+                }
             }
         }
         var seen: Set<URL> = []
@@ -272,11 +335,17 @@ enum PodspecLookup {
                 let parts = line.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
                 return parts.count == 2 && parts[0] == "url" ? parts[1] : nil
             }
-            if !remotes.isEmpty { return remotes.contains { $0.lowercased() == repository.lowercased() } }
+            if !remotes.isEmpty {
+                return remotes.contains { $0.lowercased() == repository.lowercased() }
+            }
         }
         var name = String(repository.split(separator: "/").last ?? "").lowercased()
-        if name.hasSuffix(".git") { name.removeLast(4) }
-        guard !name.isEmpty else { return false }
+        if name.hasSuffix(".git") {
+            name.removeLast(4)
+        }
+        guard !name.isEmpty else {
+            return false
+        }
         let alias = directory.lastPathComponent.lowercased()
         return alias == name || alias.hasSuffix("-" + name) || alias.hasSuffix("_" + name)
     }
@@ -291,11 +360,17 @@ enum PodspecLookup {
     }
 
     static func matches(_ file: DependencyTreeModel.PodspecFile, context: PodspecLookupContext) -> Bool {
-        guard file.url.lastPathComponent == context.name + ".podspec" || file.url.lastPathComponent == context.name + ".podspec.json" else { return false }
-        guard case let .content(contents) = file.content else { return true }
+        guard file.url.lastPathComponent == context.name + ".podspec" || file.url.lastPathComponent == context.name + ".podspec.json" else {
+            return false
+        }
+        guard case let .content(contents) = file.content else {
+            return true
+        }
         if file.url.lastPathComponent.hasSuffix(".json") {
             guard let data = contents.data(using: .utf8), let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  json["name"] as? String == context.name else { return false }
+                  json["name"] as? String == context.name else {
+                      return false
+                  }
             return context.version == nil || json["version"] as? String == context.version
         }
         // Validate literal Ruby metadata when present; computed values are left unevaluated.
@@ -303,11 +378,17 @@ enum PodspecLookup {
             let pattern = #"(?m)^\s*\w+\."# + field + #"\s*=\s*['"]([^'"]+)['"]"#
             guard let expression = try? NSRegularExpression(pattern: pattern),
                   let match = expression.firstMatch(in: contents, range: NSRange(contents.startIndex..., in: contents)),
-                  let range = Range(match.range(at: 1), in: contents) else { return nil }
+                  let range = Range(match.range(at: 1), in: contents) else {
+                      return nil
+                  }
             return String(contents[range])
         }
-        if let name = literal("name"), name != context.name { return false }
-        if let version = literal("version"), let expected = context.version, version != expected { return false }
+        if let name = literal("name"), name != context.name {
+            return false
+        }
+        if let version = literal("version"), let expected = context.version, version != expected {
+            return false
+        }
         return true
     }
 
@@ -316,7 +397,9 @@ enum PodspecLookup {
             let text = try String(contentsOf: url, encoding: .utf8)
             return .init(url: url, content: text.prettyPrintedJSON(), accessURL: scope)
         } catch {
-            if isMissing(error) { return nil }
+            if isMissing(error) {
+                return nil
+            }
             let content: DependencyTreeModel.PodspecContent = FileReadAccess.isPermissionError(error)
                 ? .permissionRequired(DependencyTreeModel.PodspecFile.permissionMessage)
                 : .error(error.localizedDescription)

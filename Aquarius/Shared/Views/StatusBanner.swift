@@ -3,10 +3,10 @@ import SwiftUI
 /// A persistent notice can carry full details and actions without becoming a toast.
 struct StatusBanner<Actions: View>: View {
     let title: Text
-    var message: Text? = nil
+    var message: Text?
     var symbol = "info.circle"
     var tone: StatusTone = .information
-    var onDismiss: (() -> Void)? = nil
+    var onDismiss: (() -> Void)?
     @ViewBuilder var actions: () -> Actions
 
     var body: some View {

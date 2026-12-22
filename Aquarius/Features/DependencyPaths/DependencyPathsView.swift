@@ -43,7 +43,9 @@ struct DependencyPathsView: View {
             ToolbarItem(placement: .primaryAction) {
                 if displayMode != .paths {
                     CopyToolbarButton(title: "Relations", help: "Copy Graph Relationships") {
-                        if let graph = model.graphSnapshot { feedback.copy(graph.relationshipText()) }
+                        if let graph = model.graphSnapshot {
+                            feedback.copy(graph.relationshipText())
+                        }
                     }.disabled(model.graphSnapshot == nil)
                 } else {
                     CopyToolbarButton(title: "Paths", help: "Copy Loaded Shortest Paths") {
@@ -76,16 +78,23 @@ struct DependencyPathsView: View {
                 let indices = try await withTaskCancellationHandler {
                     try await worker.value
                 } onCancel: { worker.cancel() }
-                guard !Task.isCancelled, filterKey == key else { return }
+                guard !Task.isCancelled, filterKey == key else {
+                    return
+                }
                 filteredResult = DependencyPathFilterResult(key: key, indices: indices)
-            } catch { }
+            } catch {}
         }
         .onChange(of: displayMode) { _, mode in
-            if mode == .paths { model.loadPathPreview() }
-            else { model.cancelPathPreview() }
+            if mode == .paths {
+                model.loadPathPreview()
+            } else {
+                model.cancelPathPreview()
+            }
         }
         .onChange(of: model.graphSnapshot?.id) { _, _ in
-            if displayMode == .paths { model.loadPathPreview() }
+            if displayMode == .paths {
+                model.loadPathPreview()
+            }
         }
         .onDisappear { model.cancel() }
         .frame(
@@ -232,7 +241,9 @@ private extension DependencyPathsView {
             summaryItem("Subgraph Nodes", value: summary.nodeCount)
             summaryItem("Subgraph Edges", value: summary.edgeCount)
             summaryItem("Shortest Depth", value: summary.shortestDepth)
-            if let graph = model.graphSnapshot { summaryItem("Cycles", value: graph.cycleGroups.count) }
+            if let graph = model.graphSnapshot {
+                summaryItem("Cycles", value: graph.cycleGroups.count)
+            }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -265,7 +276,7 @@ private extension DependencyPathsView {
         } else if model.isLoadingPaths, model.paths.isEmpty {
             ProgressView("Loading")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if model.paths.isEmpty && model.didReachPathWorkLimit {
+        } else if model.paths.isEmpty, model.didReachPathWorkLimit {
             ContentUnavailableView("Path Preview Limit Reached", systemImage: "point.3.connected.trianglepath.dotted",
                                    description: Text("Use the dependency graph to inspect the complete relation."))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -274,7 +285,7 @@ private extension DependencyPathsView {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if isFilteringPaths {
             Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if !filterKey.query.isEmpty && filteredResult?.indices.isEmpty != false {
+        } else if !filterKey.query.isEmpty, filteredResult?.indices.isEmpty != false {
             ContentUnavailableView("No matching paths", systemImage: "magnifyingglass")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {

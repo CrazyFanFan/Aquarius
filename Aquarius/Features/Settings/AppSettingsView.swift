@@ -22,7 +22,7 @@ struct AppSettingsView: View {
 
             Section {
                 TreeDefaultsSettingsView(sortOrder: $settings.sortOrder, browsingDirection: $settings.browsingDirection,
-                                   showsSubspecs: $settings.showsSubspecs)
+                                         showsSubspecs: $settings.showsSubspecs)
             } header: {
                 Text("Default Settings")
             } footer: {
@@ -49,9 +49,13 @@ struct AppSettingsView: View {
                     }
                     .disabled(isClearingCache)
                     Button("Open Cache Folder") {
-                        if !DependencyExportCache.revealDirectory() { feedback.show("Unable to Open Cache Folder", isError: true) }
+                        if !DependencyExportCache.revealDirectory() {
+                            feedback.show("Unable to Open Cache Folder", isError: true)
+                        }
                     }
-                    if isClearingCache { ProgressView().controlSize(.small) }
+                    if isClearingCache {
+                        ProgressView().controlSize(.small)
+                    }
                 }
             }
         }

@@ -161,7 +161,9 @@ private struct ModuleInspectorActions: View {
 
     private var hasPodspecSource: Bool {
         let root = String(pod.name.split(separator: "/").first ?? "")
-        guard let lock = treeModel.activeLockfile else { return false }
+        guard let lock = treeModel.activeLockfile else {
+            return false
+        }
         return lock.externalSources[root] != nil || lock.specRepos.contains { $0.pods.contains(root) }
     }
 
@@ -270,7 +272,9 @@ private struct ModuleInspectorRelations: View {
                 ForEach(names, id: \.self) { name in
                     let pod = treeModel.podsByName[name]
                     Button {
-                        if let pod { onInspect(pod) }
+                        if let pod {
+                            onInspect(pod)
+                        }
                     } label: {
                         HStack(spacing: 6) {
                             Text(name).lineLimit(1).help(name).layoutPriority(1)

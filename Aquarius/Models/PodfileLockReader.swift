@@ -9,7 +9,7 @@
 import Foundation
 import Yams
 
-// 可以用系统组件，先只给一层数据
+/// 可以用系统组件，先只给一层数据
 final class PodfileLockReader {
     private var file: LockfileLocation
 
@@ -18,7 +18,9 @@ final class PodfileLockReader {
     }
 
     func readLockfiles() -> (fullLockfile: PodfileLock, lockfileWithoutSubspecs: PodfileLock)? {
-        guard file.url.startAccessingSecurityScopedResource() else { return nil }
+        guard file.url.startAccessingSecurityScopedResource() else {
+            return nil
+        }
 
         defer {
             file.url.stopAccessingSecurityScopedResource()
@@ -78,7 +80,7 @@ final class PodfileLockReader {
             } else if let map = content as? [String: [String]] {
                 if let pod = Pod(map: map) {
                     parsedPods.append(pod)
-                    pod.dependencies.forEach { name in
+                    for name in pod.dependencies {
                         var content = dependents[name] ?? []
                         content.append(pod.name)
                         dependents[name] = content

@@ -11,10 +11,6 @@ import Foundation
 extension Pod {
     struct VersionInfo: Hashable, Codable {
         var version: String
-
-        init(version: String) {
-            self.version = version
-        }
     }
 }
 
@@ -49,7 +45,6 @@ final class Pod {
             return nil
         }
     }
-
 }
 
 extension Pod: Hashable {

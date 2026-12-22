@@ -11,7 +11,7 @@ final class DependencyPathSearchTests: XCTestCase, @unchecked Sendable {
     }
 
     func testShortestPaths_preservesFirstTwentyAndExactLimitFlag() throws {
-        let children = (0..<25).map { "N\($0)" }
+        let children = (0 ..< 25).map { "N\($0)" }
         var graph = Dictionary(uniqueKeysWithValues: children.map { ($0, ["Z"]) })
         graph["A"] = children
         let result = try DependencyPathSearch.shortestPaths(from: "A", to: "Z", graph: graph, limit: 20)
@@ -23,7 +23,7 @@ final class DependencyPathSearchTests: XCTestCase, @unchecked Sendable {
 
     func testAllPaths_preservesDepthFirstOrderAndRepeatedResults() throws {
         let expected = [["A", "B", "D", "Z"], ["A", "B", "Z"], ["A", "C", "Z"], ["A", "Z"]]
-        for _ in 0..<3 {
+        for _ in 0 ..< 3 {
             XCTAssertEqual(try DependencyPathSearch.allPaths(from: "A", to: "Z", graph: graph), expected)
         }
     }
@@ -51,7 +51,7 @@ final class DependencyPathSearchTests: XCTestCase, @unchecked Sendable {
     }
 
     func testAllPaths_deepChainUsesNoRecursiveStack() throws {
-        let nodes = (0...10_000).map(String.init)
+        let nodes = (0 ... 10000).map(String.init)
         let graph = Dictionary(uniqueKeysWithValues: zip(nodes, nodes.dropFirst()).map { ($0, [$1]) })
         XCTAssertEqual(try DependencyPathSearch.allPaths(from: "0", to: "10000", graph: graph), [nodes])
     }
@@ -71,7 +71,7 @@ final class DependencyPathSearchTests: XCTestCase, @unchecked Sendable {
         do {
             _ = try DependencyPathSearch.shortestPaths(from: "A", to: "Z", graph: graph, limit: 20, frameLimit: 3)
             XCTFail("Expected the explicit work budget to stop expansion")
-        } catch DependencyPathSearch.SearchError.explorationLimitReached(let paths) {
+        } catch let DependencyPathSearch.SearchError.explorationLimitReached(paths) {
             XCTAssertEqual(paths, [["A", "Z"]])
         }
     }
@@ -84,8 +84,11 @@ final class DependencyPathSearchTests: XCTestCase, @unchecked Sendable {
                 { _ = try DependencyPathSearch.shortestPaths(from: "A", to: "Z", graph: graph, limit: 20) },
                 { _ = try DependencyPathSearch.matchingIndices(in: [["A", "Z"]], query: "A") }
             ] {
-                do { try action(); XCTFail("Expected cancellation") }
-                catch { XCTAssertTrue(error is CancellationError) }
+                do {
+                    try action(); XCTFail("Expected cancellation")
+                } catch {
+                    XCTAssertTrue(error is CancellationError)
+                }
             }
         }
         await task.value
@@ -93,7 +96,9 @@ final class DependencyPathSearchTests: XCTestCase, @unchecked Sendable {
 
     func testAllPaths_cancelsLargeEnumerationPromptly() async {
         var graph: [String: [String]] = [:]
-        for index in 0..<30 { graph["N\(index)"] = ["N\(index + 1)", "N\(index + 1)"] }
+        for index in 0 ..< 30 {
+            graph["N\(index)"] = ["N\(index + 1)", "N\(index + 1)"]
+        }
         let input = graph
         let started = expectation(description: "Started")
         let stopped = expectation(description: "Stopped")
@@ -103,7 +108,9 @@ final class DependencyPathSearchTests: XCTestCase, @unchecked Sendable {
             do {
                 _ = try DependencyPathSearch.allPaths(from: "N0", to: "N30", graph: input)
                 XCTFail("Expected cancellation before enumerating a billion paths")
-            } catch { XCTAssertTrue(error is CancellationError) }
+            } catch {
+                XCTAssertTrue(error is CancellationError)
+            }
         }
         await fulfillment(of: [started], timeout: 2)
         task.cancel()

@@ -45,7 +45,9 @@ struct DependencyTreeSnapshot: Equatable, Sendable {
 
         for node in nodes.reversed() {
             let depth = node.depth
-            if depth == 0 { rootCount += 1 }
+            if depth == 0 {
+                rootCount += 1
+            }
             while let last = followingDepths.last, last > depth {
                 followingDepths.removeLast()
             }
@@ -63,7 +65,9 @@ struct DependencyTreeSnapshot: Equatable, Sendable {
             }
 
             rows.append(DependencyTreeRow(node: node, isShowingDependents: isShowingDependents, guides: guides))
-            if followingDepths.last != depth { followingDepths.append(depth) }
+            if followingDepths.last != depth {
+                followingDepths.append(depth)
+            }
         }
 
         self.rows = rows.reversed()

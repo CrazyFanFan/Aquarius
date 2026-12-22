@@ -104,7 +104,9 @@ struct DependencyGraphView: View {
         }
         .onChange(of: searchQuery) { _, query in
             matches = graph.matchingNodes(query)
-            if matches.count == 1 { focus(matches[0]) }
+            if matches.count == 1 {
+                focus(matches[0])
+            }
         }
         .onChange(of: presentation) { _, value in
             viewportRequest = .init(action: value == .network ? .focus(selectedIndex) : .fit)
@@ -114,17 +116,23 @@ struct DependencyGraphView: View {
             viewportRequest = .init(action: .fit)
         }
         .task(id: graph.id) {
-            if presentation != .network { viewportRequest = .init(action: .fit) }
+            if presentation != .network {
+                viewportRequest = .init(action: .fit)
+            }
             let worker = Task.detached(priority: .userInitiated) {
-                (network: try DependencyGraphLayout.make(for: graph), layered: try DependencyLayeredLayout.make(for: graph))
+                try (network: DependencyGraphLayout.make(for: graph), layered: DependencyLayeredLayout.make(for: graph))
             }
             do {
                 let result = try await withTaskCancellationHandler { try await worker.value } onCancel: { worker.cancel() }
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled else {
+                    return
+                }
                 layout = result.network
                 layeredLayout = result.layered
-                if presentation == .network { viewportRequest = .init(action: .focus(selectedIndex)) }
-            } catch { }
+                if presentation == .network {
+                    viewportRequest = .init(action: .focus(selectedIndex))
+                }
+            } catch {}
         }
     }
 
@@ -134,7 +142,9 @@ struct DependencyGraphView: View {
     }
 
     private func navigate(_ step: Int) {
-        guard !matches.isEmpty else { return }
+        guard !matches.isEmpty else {
+            return
+        }
         let current = matches.firstIndex(of: selectedIndex) ?? (step > 0 ? -1 : 0)
         focus(matches[(current + step + matches.count) % matches.count])
     }
@@ -195,7 +205,9 @@ private struct DependencyGraphNeighbors: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.subheadline.weight(.semibold))
-            if indices.isEmpty { Text("None").font(.caption).foregroundStyle(.secondary) }
+            if indices.isEmpty {
+                Text("None").font(.caption).foregroundStyle(.secondary)
+            }
             LazyVStack(alignment: .leading, spacing: 2) {
                 ForEach(indices, id: \.self) { index in
                     Button { onSelect(index) } label: {

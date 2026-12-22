@@ -50,7 +50,9 @@ extension DependencyTreeModel {
                 let flushed = buffer
                 buffer.removeAll(keepingCapacity: true)
                 fileHandle.write(flushed)
-                if let append { fileHandle.write(append) }
+                if let append {
+                    fileHandle.write(append)
+                }
             }
         }
 

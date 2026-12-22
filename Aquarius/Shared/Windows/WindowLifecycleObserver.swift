@@ -23,6 +23,7 @@ final class ToolWindowTrackingView: NSView {
     var frameAutosaveName = ""
     var hasRequest: () -> Bool = { true }
     var onClose: () -> Void = {}
+
     private weak var observedWindow: NSWindow?
     private var closeObserver: NSObjectProtocol?
     private var keyMonitor: Any?
@@ -41,7 +42,9 @@ final class ToolWindowTrackingView: NSView {
     }
 
     func connect() {
-        guard let window else { disconnect(); return }
+        guard let window else {
+            disconnect(); return
+        }
         // Frame autosave is independent of restoring the window's session contents.
         window.isRestorable = false
         guard observedWindow !== window, !frameAutosaveName.isEmpty else {
@@ -59,14 +62,22 @@ final class ToolWindowTrackingView: NSView {
         }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             let handled = MainActor.assumeIsolated {
-                guard let window = self?.observedWindow, event.window === window else { return false }
+                guard let window = self?.observedWindow, event.window === window else {
+                    return false
+                }
                 let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
                 let isEscape = event.keyCode == 53 && modifiers.isEmpty
                 let isCloseShortcut = modifiers == .command && event.charactersIgnoringModifiers?.lowercased() == "w"
-                guard isEscape || isCloseShortcut else { return false }
-                if isEscape, let editor = window.firstResponder as? NSTextView, editor.hasMarkedText() { return false }
+                guard isEscape || isCloseShortcut else {
+                    return false
+                }
+                if isEscape, let editor = window.firstResponder as? NSTextView, editor.hasMarkedText() {
+                    return false
+                }
                 if isEscape, let editor = window.firstResponder as? NSTextView,
-                   editor.delegate is NSSearchField, !editor.string.isEmpty { return false }
+                   editor.delegate is NSSearchField, !editor.string.isEmpty {
+                       return false
+                   }
                 window.performClose(nil)
                 return true
             }
@@ -76,20 +87,30 @@ final class ToolWindowTrackingView: NSView {
     }
 
     private func closeIfUnrequested(_ window: NSWindow) {
-        guard !hasRequest(), !closeCheckScheduled else { return }
+        guard !hasRequest(), !closeCheckScheduled else {
+            return
+        }
         closeCheckScheduled = true
         DispatchQueue.main.async { [weak self, weak window] in
-            guard let self else { return }
-            self.closeCheckScheduled = false
-            guard let window, self.observedWindow === window, window.isVisible,
-                  !self.hasRequest() else { return }
+            guard let self else {
+                return
+            }
+            closeCheckScheduled = false
+            guard let window, observedWindow === window, window.isVisible,
+                  !self.hasRequest() else {
+                      return
+                  }
             window.performClose(nil)
         }
     }
 
     func disconnect() {
-        if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
-        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        if let closeObserver {
+            NotificationCenter.default.removeObserver(closeObserver)
+        }
+        if let keyMonitor {
+            NSEvent.removeMonitor(keyMonitor)
+        }
         closeObserver = nil
         keyMonitor = nil
         observedWindow = nil

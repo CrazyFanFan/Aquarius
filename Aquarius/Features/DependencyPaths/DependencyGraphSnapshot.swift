@@ -23,6 +23,7 @@ final class DependencyGraphSnapshot: Identifiable, Equatable, Sendable {
         var id: String { name }
         let name: String
     }
+
     struct Edge: Sendable {
         let from: Int
         let to: Int
@@ -47,7 +48,9 @@ final class DependencyGraphSnapshot: Identifiable, Equatable, Sendable {
         var names = Set(subgraph.levels.flatMap { $0 })
         names.insert(start)
         names.insert(end)
-        for edge in subgraph.edges { names.insert(edge.from); names.insert(edge.to) }
+        for edge in subgraph.edges {
+            names.insert(edge.from); names.insert(edge.to)
+        }
         nodes = names.sorted().map(Node.init(name:))
         indices = Dictionary(uniqueKeysWithValues: nodes.enumerated().map { ($0.element.name, $0.offset) })
         startIndex = indices[start]!
@@ -56,7 +59,9 @@ final class DependencyGraphSnapshot: Identifiable, Equatable, Sendable {
         var predecessors = Array(repeating: Set<Int>(), count: nodes.count)
         var successors = Array(repeating: Set<Int>(), count: nodes.count)
         for (offset, edge) in subgraph.edges.enumerated() {
-            if offset & 0xFF == 0 { try Task.checkCancellation() }
+            if offset & 0xFF == 0 {
+                try Task.checkCancellation()
+            }
             let from = indices[edge.from]!, to = indices[edge.to]!
             parsedEdges.append(Edge(from: from, to: to))
             predecessors[to].insert(from)
@@ -71,9 +76,11 @@ final class DependencyGraphSnapshot: Identifiable, Equatable, Sendable {
             incomingNodes[$0].count == incomingNodes[$1].count ? $0 > $1 : incomingNodes[$0].count < incomingNodes[$1].count
         }!
         cycleGroups = try Self.findCycles(outgoing: outgoingNodes, incoming: incomingNodes)
-        var membership = Array<Int?>(repeating: nil, count: nodes.count)
+        var membership = [Int?](repeating: nil, count: nodes.count)
         for (group, members) in cycleGroups.enumerated() {
-            for node in members { membership[node] = group }
+            for node in members {
+                membership[node] = group
+            }
         }
         cycleGroupByNode = membership
     }
@@ -82,7 +89,9 @@ final class DependencyGraphSnapshot: Identifiable, Equatable, Sendable {
 
     func matchingNodes(_ query: String) -> [Int] {
         let key = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !key.isEmpty else { return [] }
+        guard !key.isEmpty else {
+            return []
+        }
         return nodes.indices.filter { nodes[$0].name.lowercased().contains(key) }
     }
 
@@ -98,7 +107,9 @@ final class DependencyGraphSnapshot: Identifiable, Equatable, Sendable {
 
     func adjacencyByName() -> [String: [String]] {
         var graph: [String: [String]] = [:]
-        for edge in edges { graph[nodes[edge.from].name, default: []].append(nodes[edge.to].name) }
+        for edge in edges {
+            graph[nodes[edge.from].name, default: []].append(nodes[edge.to].name)
+        }
         return graph
     }
 
@@ -113,8 +124,12 @@ final class DependencyGraphSnapshot: Identifiable, Equatable, Sendable {
                 if frame.nextChild < outgoing[frame.node].count {
                     let child = outgoing[frame.node][frame.nextChild]
                     stack[stack.count - 1].nextChild += 1
-                    if !visited[child] { visited[child] = true; stack.append((child, 0)) }
-                } else { order.append(frame.node); stack.removeLast() }
+                    if !visited[child] {
+                        visited[child] = true; stack.append((child, 0))
+                    }
+                } else {
+                    order.append(frame.node); stack.removeLast()
+                }
             }
         }
         visited = Array(repeating: false, count: outgoing.count)
@@ -131,7 +146,9 @@ final class DependencyGraphSnapshot: Identifiable, Equatable, Sendable {
                     stack.append(parent)
                 }
             }
-            if members.count > 1 || outgoing[root].contains(root) { groups.append(members.sorted()) }
+            if members.count > 1 || outgoing[root].contains(root) {
+                groups.append(members.sorted())
+            }
         }
         return groups.sorted { $0[0] < $1[0] }
     }

@@ -23,10 +23,15 @@ struct DependencyCopyFeedback: View {
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .task(id: TransientNoticeID(status: status, requestID: treeModel.copyRequestID)) {
                     let requestID = treeModel.copyRequestID
-                    do { try await Task.sleep(for: .seconds(3)) }
-                    catch { return }
+                    do {
+                        try await Task.sleep(for: .seconds(3))
+                    } catch {
+                        return
+                    }
                     guard !Task.isCancelled, treeModel.copyOrigin == origin, treeModel.copyRequestID == requestID,
-                          transientStatus == status else { return }
+                          transientStatus == status else {
+                              return
+                          }
                     treeModel.copyResult = nil
                 }
             } else if presentation == .persistent {
@@ -51,7 +56,9 @@ struct DependencyCopyFeedback: View {
     }
 
     private func dismiss() {
-        if treeModel.copyOrigin == origin { treeModel.copyResult = nil }
+        if treeModel.copyOrigin == origin {
+            treeModel.copyResult = nil
+        }
     }
 }
 

@@ -58,7 +58,9 @@ private extension DependencyTreeToolbar {
     func copyAllButton() -> some View {
         let model = treeModel
         return Button { [weak model] in
-            guard let model else { return }
+            guard let model else {
+                return
+            }
             model.cancelCopy(reportsCancellation: false)
             model.copyResult = nil
             copier.copy(nodes: model.visibleNodes, onSuccess: { [weak model] in
@@ -178,8 +180,6 @@ private struct TreeSortControl: View {
         case .alphabeticalDescending, .countDescending: "↓"
         }
     }
-
-
 }
 
 #Preview {

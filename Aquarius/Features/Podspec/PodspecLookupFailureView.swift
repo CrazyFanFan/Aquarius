@@ -34,7 +34,9 @@ struct PodspecLookupFailureView: View {
     }
 
     private func report(_ error: LocalizedStringResource?) {
-        if let error { feedback.show(error, isError: true) }
+        if let error {
+            feedback.show(error, isError: true)
+        }
     }
 }
 
@@ -134,7 +136,9 @@ private struct PodspecLookupDetails: View {
                             } onRemove: {
                                 windows.removePodspecSearchDirectory(location.url)
                             }
-                            if location.id != locations.last?.id { Divider().padding(.leading, 42) }
+                            if location.id != locations.last?.id {
+                                Divider().padding(.leading, 42)
+                            }
                         }
                     }
                 }
@@ -207,7 +211,9 @@ private struct PodspecSearchLocationRow: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .contextMenu {
-            if location.kind == .custom { Button("Remove Search Directory", action: onRemove) }
+            if location.kind == .custom {
+                Button("Remove Search Directory", action: onRemove)
+            }
         }
     }
 
@@ -228,6 +234,7 @@ private struct PodspecSearchLocationRow: View {
         case .selectedFile: "Local Source"
         }
     }
+
     private var statusTitle: LocalizedStringKey {
         switch location.status {
         case .searched: "No Matching Podspec"

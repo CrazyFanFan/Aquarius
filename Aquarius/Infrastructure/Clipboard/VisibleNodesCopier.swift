@@ -25,7 +25,9 @@ import AppKit
 
         task = Task { @MainActor [weak self] in
             defer {
-                if let self, self.generation == request { self.task = nil }
+                if let self, self.generation == request {
+                    self.task = nil
+                }
             }
             do {
                 let data = try await withTaskCancellationHandler {
@@ -33,14 +35,21 @@ import AppKit
                 } onCancel: {
                     worker.cancel()
                 }
-                guard !Task.isCancelled, let self, self.generation == request,
-                      self.pasteboard.changeCount == changeCount else { return }
-                if Pasteboard.write(data, to: self.pasteboard) { onSuccess() }
-                else { onFailure() }
+                guard !Task.isCancelled, let self, generation == request,
+                      pasteboard.changeCount == changeCount else {
+                          return
+                      }
+                if Pasteboard.write(data, to: pasteboard) {
+                    onSuccess()
+                } else {
+                    onFailure()
+                }
             } catch is CancellationError {
                 // Superseded requests must not publish data or show a failure.
             } catch {
-                guard !Task.isCancelled, let self, self.generation == request else { return }
+                guard !Task.isCancelled, let self, generation == request else {
+                    return
+                }
                 onFailure()
             }
         }

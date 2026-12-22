@@ -48,15 +48,17 @@ struct DependencyGraphLayout: Sendable {
         let pinned = Set([graph.startIndex, graph.endIndex, hub])
         // Larger graphs use the same bounded grid placement without a quadratic force pass.
         if count <= 400 {
-            for iteration in 0..<100 {
+            for iteration in 0 ..< 100 {
                 try Task.checkCancellation()
                 var changes = Array(repeating: CGPoint.zero, count: count)
                 for a in points.indices {
-                    if a & 0x1F == 0 { try Task.checkCancellation() }
-                    for b in 0..<a {
+                    if a & 0x1F == 0 {
+                        try Task.checkCancellation()
+                    }
+                    for b in 0 ..< a {
                         let dx = points[a].x - points[b].x, dy = points[a].y - points[b].y
                         let distance = max(dx * dx + dy * dy, 16)
-                        let force = 8_000 / distance
+                        let force = 8000 / distance
                         changes[a].x += dx * force; changes[a].y += dy * force
                         changes[b].x -= dx * force; changes[b].y -= dy * force
                     }
@@ -64,7 +66,7 @@ struct DependencyGraphLayout: Sendable {
                 for edge in graph.edges {
                     let dx = points[edge.to].x - points[edge.from].x
                     let dy = points[edge.to].y - points[edge.from].y
-                    let force = min(0.035, hypot(dx, dy) / 40_000)
+                    let force = min(0.035, hypot(dx, dy) / 40000)
                     changes[edge.from].x += dx * force; changes[edge.from].y += dy * force
                     changes[edge.to].x -= dx * force; changes[edge.to].y -= dy * force
                 }
@@ -90,16 +92,24 @@ struct DependencyGraphLayout: Sendable {
             let preferredColumn = min(columns - 1, max(0, Int((points[index].x - 160) / 218)))
             let preferredRow = min(rows - 1, max(0, Int((points[index].y - 100) / 68)))
             var chosen: Int?
-            for radius in 0...max(columns, rows) {
-                for row in max(0, preferredRow - radius)...min(rows - 1, preferredRow + radius) {
-                    for col in max(0, preferredColumn - radius)...min(columns - 1, preferredColumn + radius) {
-                        if max(abs(row - preferredRow), abs(col - preferredColumn)) != radius { continue }
+            for radius in 0 ... max(columns, rows) {
+                for row in max(0, preferredRow - radius) ... min(rows - 1, preferredRow + radius) {
+                    for col in max(0, preferredColumn - radius) ... min(columns - 1, preferredColumn + radius) {
+                        if max(abs(row - preferredRow), abs(col - preferredColumn)) != radius {
+                            continue
+                        }
                         let cell = row * columns + col
-                        if !occupied.contains(cell) { chosen = cell; break }
+                        if !occupied.contains(cell) {
+                            chosen = cell; break
+                        }
                     }
-                    if chosen != nil { break }
+                    if chosen != nil {
+                        break
+                    }
                 }
-                if chosen != nil { break }
+                if chosen != nil {
+                    break
+                }
             }
             let cell = chosen!
             occupied.insert(cell)

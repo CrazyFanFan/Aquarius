@@ -3,9 +3,9 @@ import XCTest
 @testable import AquariusPerformance
 
 final class VisibleNodesTextTests: XCTestCase, @unchecked Sendable {
-    // Copied from the committed Copy All action in 6bba95e, not from the new encoder.
+    /// Copied from the committed Copy All action in 6bba95e, not from the new encoder.
     private func baseline(_ nodes: [TreeNode]) -> Data {
-        Data(nodes.map { (0..<$0.depth).map { _ in "\t" }.joined() + $0.pod.name }.joined(separator: "\n").utf8)
+        Data(nodes.map { (0 ..< $0.depth).map { _ in "\t" }.joined() + $0.pod.name }.joined(separator: "\n").utf8)
     }
 
     private func encode(_ nodes: [TreeNode]) throws -> Data {
@@ -45,12 +45,14 @@ final class VisibleNodesTextTests: XCTestCase, @unchecked Sendable {
 
     func testData_largeMultiRowRepeatedCopyAndCleanup() throws {
         let pod = Pod(podValue: String(repeating: "字", count: 30))
-        let nodes = (0..<20_000).map { TreeNode(depth: $0 % 5, pod: pod) }
+        let nodes = (0 ..< 20000).map { TreeNode(depth: $0 % 5, pod: pod) }
         let expected = baseline(nodes)
         let directory = FileManager.default.temporaryDirectory
-        let before = Set(try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasPrefix("Aquarius-copy-") })
-        for _ in 0..<3 { XCTAssertEqual(try encode(nodes), expected) }
-        let after = Set(try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasPrefix("Aquarius-copy-") })
+        let before = try Set(FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasPrefix("Aquarius-copy-") })
+        for _ in 0 ..< 3 {
+            XCTAssertEqual(try encode(nodes), expected)
+        }
+        let after = try Set(FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasPrefix("Aquarius-copy-") })
         XCTAssertEqual(after, before)
     }
 
@@ -66,7 +68,7 @@ final class VisibleNodesCopierTests: XCTestCase, @unchecked Sendable {
         defer { board.releaseGlobally() }
         let copier = VisibleNodesCopier(pasteboard: board)
         let nodes = [TreeNode(depth: 1, pod: Pod(podValue: "模块🧪"))]
-        for _ in 0..<3 {
+        for _ in 0 ..< 3 {
             copier.copy(nodes: nodes)
             await copier.task?.value
             XCTAssertEqual(board.string(forType: .string), "\t模块🧪")

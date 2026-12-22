@@ -29,7 +29,9 @@ enum SecurityScopedBookmarks {
     }
 
     static func resolve(_ bookmark: Data?) -> ResolvedBookmark? {
-        guard let bookmark else { return nil }
+        guard let bookmark else {
+            return nil
+        }
 
         do {
             var isStale = false
@@ -54,7 +56,9 @@ enum SecurityScopedBookmarks {
     }
 
     static func url(for bookmark: Data?) -> (URL, Bool)? {
-        guard let resolved = resolve(bookmark) else { return nil }
+        guard let resolved = resolve(bookmark) else {
+            return nil
+        }
         return (resolved.url, resolved.isStale)
     }
 }

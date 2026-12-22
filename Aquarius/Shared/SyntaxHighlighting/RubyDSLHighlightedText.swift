@@ -102,11 +102,11 @@ private struct RubyDSLTokenizer {
     private static let keywords: Set<String> = [
         "begin", "case", "class", "def", "do", "else", "elsif", "end",
         "ensure", "if", "module", "rescue", "return", "then", "unless",
-        "until", "when", "while", "yield",
+        "until", "when", "while", "yield"
     ]
 
     private static let literals: Set<String> = [
-        "false", "nil", "true",
+        "false", "nil", "true"
     ]
 
     private static let commonMethods: Set<String> = [
@@ -117,7 +117,7 @@ private struct RubyDSLTokenizer {
         "requires_arc", "resource", "resources", "screenshots", "source",
         "source_files", "static_framework", "subspec", "summary", "swift_version",
         "test_spec", "tvos", "vendored_frameworks", "vendored_libraries",
-        "version", "visionos", "watchos", "xcconfig",
+        "version", "visionos", "watchos", "xcconfig"
     ]
 
     private let input: String

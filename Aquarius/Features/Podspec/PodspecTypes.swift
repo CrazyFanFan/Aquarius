@@ -46,7 +46,9 @@ extension DependencyTreeModel {
                     // Existing access from the open panel or sandbox can permit reads even if scope activation returns false.
                     return try .content(String(contentsOf: url, encoding: .utf8).prettyPrintedJSON())
                 } catch {
-                    if FileReadAccess.isPermissionError(error) { return .permissionRequired(Self.permissionMessage) }
+                    if FileReadAccess.isPermissionError(error) {
+                        return .permissionRequired(Self.permissionMessage)
+                    }
                     print(error)
                     return .error(NSLocalizedString("Failed to load podspec contents.", comment: ""))
                 }
@@ -93,8 +95,13 @@ extension DependencyTreeModel {
 }
 
 extension DependencyTreeModel.PodspecContent: Sendable {}
+
 extension DependencyTreeModel.PodspecFile: Sendable {}
+
 extension DependencyTreeModel.RepositoryPodspec: Sendable {}
+
 extension DependencyTreeModel.GitRevision: Sendable {}
+
 extension DependencyTreeModel.GitPodspec: Sendable {}
+
 extension DependencyTreeModel.PodspecInfo: Sendable {}

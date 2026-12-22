@@ -33,22 +33,32 @@ enum DependencyPathSearch {
                 var path: [String] = []
                 var cursor: Int? = index
                 while let position = cursor {
-                    if path.count & 0xFF == 0 { try Task.checkCancellation() }
+                    if path.count & 0xFF == 0 {
+                        try Task.checkCancellation()
+                    }
                     path.append(frames[position].node)
                     cursor = frames[position].parent
                 }
                 result.append(path.reversed())
-                if result.count >= limit { return (result, true) }
+                if result.count >= limit {
+                    return (result, true)
+                }
                 continue
             }
             for (childIndex, child) in (graph[node] ?? []).enumerated() {
-                if childIndex & 0xFF == 0 { try Task.checkCancellation() }
+                if childIndex & 0xFF == 0 {
+                    try Task.checkCancellation()
+                }
                 var cursor: Int? = index
                 var repeatsNode = false
                 var depth = 0
                 while let position = cursor {
-                    if depth & 0xFF == 0 { try Task.checkCancellation() }
-                    if frames[position].node == child { repeatsNode = true; break }
+                    if depth & 0xFF == 0 {
+                        try Task.checkCancellation()
+                    }
+                    if frames[position].node == child {
+                        repeatsNode = true; break
+                    }
                     cursor = frames[position].parent
                     depth += 1
                 }
@@ -65,13 +75,17 @@ enum DependencyPathSearch {
 
     static func allPaths(from start: String, to end: String, graph: [String: [String]]) throws -> [[String]] {
         try Task.checkCancellation()
-        if start == end { return [[start]] }
+        if start == end {
+            return [[start]]
+        }
 
         // Resolve names once so branching only uses integer indices and a membership bitmap.
         var names: [String] = []
         var indices: [String: Int] = [:]
         func index(for name: String) -> Int {
-            if let index = indices[name] { return index }
+            if let index = indices[name] {
+                return index
+            }
             let index = names.count
             names.append(name)
             indices[name] = index
@@ -83,7 +97,9 @@ enum DependencyPathSearch {
             try Task.checkCancellation()
             _ = index(for: node)
             for (offset, child) in children.enumerated() {
-                if offset & 0xFF == 0 { try Task.checkCancellation() }
+                if offset & 0xFF == 0 {
+                    try Task.checkCancellation()
+                }
                 _ = index(for: child)
             }
         }
@@ -91,7 +107,9 @@ enum DependencyPathSearch {
         for (node, children) in graph {
             try Task.checkCancellation()
             adjacency[indices[node]!] = try children.enumerated().map { offset, child in
-                if offset & 0xFF == 0 { try Task.checkCancellation() }
+                if offset & 0xFF == 0 {
+                    try Task.checkCancellation()
+                }
                 return indices[child]!
             }
         }
@@ -130,14 +148,20 @@ enum DependencyPathSearch {
         var indices: [Int] = []
         var matchesByName: [String: Bool] = [:]
         for (index, path) in paths.enumerated() {
-            if index & 0xFF == 0 { try Task.checkCancellation() }
+            if index & 0xFF == 0 {
+                try Task.checkCancellation()
+            }
             let matches = query.isEmpty || path.contains { name in
-                if let matches = matchesByName[name] { return matches }
+                if let matches = matchesByName[name] {
+                    return matches
+                }
                 let matches = name.lowercased().contains(query)
                 matchesByName[name] = matches
                 return matches
             }
-            if matches { indices.append(index) }
+            if matches {
+                indices.append(index)
+            }
         }
         try Task.checkCancellation()
         return indices

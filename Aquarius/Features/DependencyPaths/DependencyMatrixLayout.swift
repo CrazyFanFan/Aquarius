@@ -30,7 +30,9 @@ struct DependencyMatrixLayout: Sendable {
             return a < b // Snapshot indices are in canonical name order, independent of locale.
         }
         var positions = Array(repeating: 0, count: nodes.count)
-        for (position, node) in nodes.enumerated() { positions[node] = position }
+        for (position, node) in nodes.enumerated() {
+            positions[node] = position
+        }
         self.positions = positions
         cellsByRow = nodes.enumerated().map { row, node in
             graph.outgoing[node].map { dependency in
@@ -49,12 +51,16 @@ struct DependencyMatrixLayout: Sendable {
 
     func position(at coordinate: CGFloat) -> Int? {
         guard coordinate.isFinite, coordinate >= Self.padding,
-              coordinate < Self.padding + CGFloat(nodes.count) * Self.cellSize else { return nil }
+              coordinate < Self.padding + CGFloat(nodes.count) * Self.cellSize else {
+                  return nil
+              }
         return Int((coordinate - Self.padding) / Self.cellSize)
     }
 
     func cell(at point: CGPoint) -> Cell? {
-        guard let row = position(at: point.y), let column = position(at: point.x) else { return nil }
+        guard let row = position(at: point.y), let column = position(at: point.x) else {
+            return nil
+        }
         return Cell(row: row, column: column, isCycle: cellsByRow[row].first { $0.column == column }?.isCycle ?? false)
     }
 
@@ -70,9 +76,11 @@ struct DependencyMatrixLayout: Sendable {
 
     func visiblePositions(from lower: CGFloat, to upper: CGFloat) -> Range<Int> {
         guard lower.isFinite, upper.isFinite, upper > lower,
-              upper > Self.padding, lower < viewport.size.width - Self.padding else { return 0..<0 }
+              upper > Self.padding, lower < viewport.size.width - Self.padding else {
+                  return 0 ..< 0
+              }
         let first = max(0, Int(floor((max(lower, Self.padding) - Self.padding) / Self.cellSize)))
         let last = min(nodes.count, Int(ceil((min(upper, viewport.size.width - Self.padding) - Self.padding) / Self.cellSize)))
-        return first..<max(first, last)
+        return first ..< max(first, last)
     }
 }

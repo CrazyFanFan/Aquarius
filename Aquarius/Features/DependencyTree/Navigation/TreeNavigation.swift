@@ -50,20 +50,28 @@ struct TreeScrollRequest: Equatable {
         history.removeAll()
         canGoBack = false
         scrollRequest = nil
-        guard selection?.pod !== pod || selection?.location?.id != rowID else { return }
+        guard selection?.pod !== pod || selection?.location?.id != rowID else {
+            return
+        }
         let target = Self.locateRow(pod.name, rowID: rowID, context: selection?.location, rows: rows)
         selection = TreeSelection(pod: pod, location: target?.location)
     }
 
     func inspect(_ pod: Pod, rows: [DependencyTreeRow]) {
-        guard selection?.pod.name != pod.name else { return }
+        guard selection?.pod.name != pod.name else {
+            return
+        }
         let target = Self.locateRow(pod.name, rowID: nil, context: selection?.location, rows: rows)
         let next = TreeSelection(pod: pod, location: target?.location)
-        guard selection != next else { return }
+        guard selection != next else {
+            return
+        }
 
         if let selection {
             history.append((selection, viewport))
-            if history.count > 100 { history.removeFirst() }
+            if history.count > 100 {
+                history.removeFirst()
+            }
         }
         canGoBack = !history.isEmpty
         selection = next
@@ -75,7 +83,9 @@ struct TreeScrollRequest: Equatable {
     }
 
     func goBack(rows: [DependencyTreeRow], pods: [String: Pod], useTable: Bool) {
-        guard let previous = history.popLast() else { return }
+        guard let previous = history.popLast() else {
+            return
+        }
         canGoBack = !history.isEmpty
         let pod = Self.resolveCurrentPod(previous.selection.pod, in: pods)
         let saved = previous.selection.location
@@ -83,7 +93,9 @@ struct TreeScrollRequest: Equatable {
         selection = TreeSelection(pod: pod, location: target?.location)
         scrollRequest = nil
 
-        guard let target else { return }
+        guard let target else {
+            return
+        }
         if let viewport = previous.viewport, viewport.useTable == useTable,
            target.location == saved {
             requestScroll(.restore(viewport.origin))
@@ -93,18 +105,24 @@ struct TreeScrollRequest: Equatable {
     }
 
     func reconcile(rows: [DependencyTreeRow], pods: [String: Pod]) {
-        guard let selection else { return }
+        guard let selection else {
+            return
+        }
         let pod = Self.resolveCurrentPod(selection.pod, in: pods)
         let target = Self.locateRow(pod.name, rowID: selection.location?.id, context: selection.location,
-                                 rows: rows, restoring: true)
+                                    rows: rows, restoring: true)
         self.selection = TreeSelection(pod: pod, location: target?.location ?? selection.location)
         // A layout/filter update must not replay an old navigation scroll requestScroll.
         scrollRequest = nil
     }
 
     func isSelected(_ row: DependencyTreeRow) -> Bool {
-        guard let selection, selection.pod.name == row.node.pod.name else { return false }
-        if let location = selection.location { return location.id == row.id }
+        guard let selection, selection.pod.name == row.node.pod.name else {
+            return false
+        }
+        if let location = selection.location {
+            return location.id == row.id
+        }
         return row.depth == 0
     }
 
@@ -117,7 +135,9 @@ struct TreeScrollRequest: Equatable {
     }
 
     func acknowledgeScroll(_ sequence: Int) {
-        if scrollRequest?.sequence == sequence { scrollRequest = nil }
+        if scrollRequest?.sequence == sequence {
+            scrollRequest = nil
+        }
     }
 
     private func requestScroll(_ destination: TreeScrollRequest.Destination) {
@@ -141,7 +161,9 @@ struct TreeScrollRequest: Equatable {
         var bestScore = -1
 
         for (index, row) in rows.enumerated() {
-            if ancestors.count > row.depth { ancestors.removeSubrange(row.depth...) }
+            if ancestors.count > row.depth {
+                ancestors.removeSubrange(row.depth...)
+            }
             if row.node.pod.name == name {
                 let location = TreeRowLocation(id: row.id, name: name, ancestors: ancestors)
                 if row.id == rowID, !restoring || context?.ancestors == ancestors {

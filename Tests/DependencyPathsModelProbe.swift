@@ -1,8 +1,8 @@
 import AppKit
-import SwiftUI
+import Darwin
 import Foundation
 import Observation
-import Darwin
+import SwiftUI
 @testable import Aquarius
 
 /// Exercises the real model and native canvas without showing windows or capturing the screen.
@@ -36,7 +36,9 @@ import Darwin
     }
 
     static func fixture(at path: String?) throws -> Fixture {
-        if let path { return try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: URL(fileURLWithPath: path))) }
+        if let path {
+            return try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: URL(fileURLWithPath: path)))
+        }
         return Fixture(levels: [["Root"], ["A", "B", "C"], ["Hub"], ["End"]],
                        edges: [(.init(from: "Root", to: "A")), .init(from: "Root", to: "B"), .init(from: "Root", to: "C"),
                                .init(from: "A", to: "Hub"), .init(from: "B", to: "Hub"), .init(from: "C", to: "Hub"),
@@ -69,7 +71,9 @@ import Darwin
         precondition(graph.relationshipText() == graph.relationshipText())
         for a in layout.centers.indices {
             precondition(CGRect(origin: .zero, size: layout.size).contains(layout.frame(at: a)))
-            for b in 0..<a { precondition(!layout.frame(at: a).intersects(layout.frame(at: b))) }
+            for b in 0 ..< a {
+                precondition(!layout.frame(at: a).intersects(layout.frame(at: b)))
+            }
         }
         model.loadPathPreview()
         await settle(model)
@@ -143,7 +147,9 @@ import Darwin
                 precondition(abs(center.y - visible.midY) < 1, "Small graph must be vertically centered")
             }
         }
-        for _ in 0..<24 { scroll.perform(.zoom(0.8), layout: layout) }
+        for _ in 0 ..< 24 {
+            scroll.perform(.zoom(0.8), layout: layout)
+        }
         precondition(scroll.magnification == scroll.minMagnification)
         checkCentering()
         let viewport = scroll.contentView.frame.size
@@ -161,10 +167,12 @@ import Darwin
             precondition(mixedBounds.minY >= document.frame.minY - 1)
             precondition(mixedBounds.maxY <= document.frame.maxY + 1)
         }
-        scroll.setFrameSize(CGSize(width: 1_100, height: 850))
+        scroll.setFrameSize(CGSize(width: 1100, height: 850))
         scroll.layoutSubtreeIfNeeded()
         checkCentering()
-        for _ in 0..<40 { scroll.perform(.zoom(1.25), layout: layout) }
+        for _ in 0 ..< 40 {
+            scroll.perform(.zoom(1.25), layout: layout)
+        }
         precondition(scroll.magnification == scroll.maxMagnification)
         scroll.perform(.fit, layout: layout)
         precondition(scroll.magnification > 0 && scroll.magnification <= 1)
@@ -188,7 +196,9 @@ import Darwin
         document.draw(visible)
         let drawMilliseconds = Double(DispatchTime.now().uptimeNanoseconds - drawBegan) / 1e6
         let warmBegan = DispatchTime.now().uptimeNanoseconds
-        for _ in 0..<4 { document.draw(visible) }
+        for _ in 0 ..< 4 {
+            document.draw(visible)
+        }
         let warmMilliseconds = Double(DispatchTime.now().uptimeNanoseconds - warmBegan) / 4e6
         NSGraphicsContext.restoreGraphicsState()
         var coloredSamples = 0
@@ -226,7 +236,7 @@ import Darwin
         let point = CGPoint(x: frame.midX, y: frame.midY)
         func event(_ type: NSEvent.EventType, in view: NSView, at point: CGPoint) -> NSEvent {
             NSEvent.mouseEvent(with: type, location: view.convert(point, to: nil), modifierFlags: [], timestamp: 0,
-                              windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+                               windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
         }
         document.mouseDown(with: event(.leftMouseDown, in: document, at: point))
         document.mouseUp(with: event(.leftMouseUp, in: document, at: point))
@@ -239,13 +249,13 @@ import Darwin
         let rowPoint = workspace.rowHeader.convert(point, from: document)
         let columnPoint = workspace.columnHeader.convert(point, from: document)
         workspace.rowHeader.mouseDown(with: event(.leftMouseDown, in: workspace.rowHeader,
-            at: CGPoint(x: workspace.rowHeader.bounds.midX, y: rowPoint.y)))
+                                                  at: CGPoint(x: workspace.rowHeader.bounds.midX, y: rowPoint.y)))
         precondition(selection == edge.from)
         workspace.columnHeader.mouseDown(with: event(.leftMouseDown, in: workspace.columnHeader,
-            at: CGPoint(x: columnPoint.x, y: workspace.columnHeader.bounds.midY)))
+                                                     at: CGPoint(x: columnPoint.x, y: workspace.columnHeader.bounds.midY)))
         precondition(selection == edge.to)
         workspace.columnHeader.mouseMoved(with: event(.mouseMoved, in: workspace.columnHeader,
-            at: CGPoint(x: columnPoint.x, y: workspace.columnHeader.bounds.midY)))
+                                                      at: CGPoint(x: columnPoint.x, y: workspace.columnHeader.bounds.midY)))
         precondition(document.hoverColumn == column && document.hoverRow == nil)
         precondition(workspace.columnHeader.toolTip!.contains(graph.nodes[edge.to].name))
         let alphabetic = DependencyMatrixLayout(graph: graph, order: .name)
@@ -271,13 +281,15 @@ import Darwin
         document.mouseDown(with: event(.leftMouseDown, in: document, at: start))
         let down = document.convert(start, to: nil)
         let dragged = NSEvent.mouseEvent(with: .leftMouseDragged, location: CGPoint(x: down.x - 30, y: down.y + 30),
-            modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+                                         modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
         document.mouseDragged(with: dragged)
         document.mouseUp(with: dragged)
         precondition(scroll.contentView.bounds.origin != origin || graph.nodes.count < 30)
         precondition(workspace.rowHeader.frame == fixedRow && workspace.columnHeader.frame == fixedColumn)
         checkHeaders()
-        for _ in 0..<36 { scroll.perform(.zoom(0.8), layout: alphabetic.viewport) }
+        for _ in 0 ..< 36 {
+            scroll.perform(.zoom(0.8), layout: alphabetic.viewport)
+        }
         precondition(scroll.magnification == scroll.minMagnification)
         scroll.contentView.scroll(to: CGPoint(x: 100_000, y: 100_000))
         let visible = scroll.documentVisibleRect
@@ -288,8 +300,8 @@ import Darwin
         scroll.perform(.fit, layout: alphabetic.viewport)
         let drawRect = scroll.documentVisibleRect
         let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 900, pixelsHigh: 650,
-            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+                                      bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                      colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
         let context = NSGraphicsContext(bitmapImageRep: bitmap)!
         let cg = context.cgContext
         cg.translateBy(x: 0, y: 650)
@@ -301,7 +313,9 @@ import Darwin
         document.draw(drawRect)
         let drawMilliseconds = Double(DispatchTime.now().uptimeNanoseconds - began) / 1e6
         let warmBegan = DispatchTime.now().uptimeNanoseconds
-        for _ in 0..<4 { document.draw(drawRect) }
+        for _ in 0 ..< 4 {
+            document.draw(drawRect)
+        }
         let warmMilliseconds = Double(DispatchTime.now().uptimeNanoseconds - warmBegan) / 4e6
         NSGraphicsContext.restoreGraphicsState()
         var colored = false
@@ -316,8 +330,8 @@ import Darwin
         precondition(colored, "Sparse dependency cells must actually draw")
         // Execute both native header drawing paths with no screen capture or output image.
         let headerBitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 900, pixelsHigh: 650,
-            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+                                            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: headerBitmap)
         workspace.rowHeader.draw(workspace.rowHeader.bounds)
@@ -330,7 +344,7 @@ import Darwin
     @MainActor static func nativeMatrixLifecycle(_ graph: DependencyGraphSnapshot) {
         weak var released: MatrixWorkspaceView?
         let matrix = DependencyMatrixLayout(graph: graph)
-        for _ in 0..<8 {
+        for _ in 0 ..< 8 {
             autoreleasepool {
                 let workspace = MatrixWorkspaceView(frame: CGRect(x: 0, y: 0, width: 600, height: 480))
                 released = workspace
@@ -354,7 +368,7 @@ import Darwin
                 GeometryReader { _ in
                     HStack(spacing: 0) {
                         DependencyMatrixCanvas(graph: graph, layout: layout, selectedIndex: graph.mostReferencedIndex,
-                            request: request, onSelect: { _ in }, onScale: { _ in }, onCopy: { _ in })
+                                               request: request, onSelect: { _ in }, onScale: { _ in }, onCopy: { _ in })
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                         Text("Inspector").frame(width: 260)
                     }
@@ -374,14 +388,18 @@ import Darwin
         defer { window.close() }
         let host = NSHostingView(rootView: MatrixHostingContent(graph: graph, layout: matrix, request: request))
         window.contentView = host
-        for _ in 0..<4 {
+        for _ in 0 ..< 4 {
             host.layoutSubtreeIfNeeded()
             await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
         }
         func workspace(in view: NSView) -> MatrixWorkspaceView? {
-            if let result = view as? MatrixWorkspaceView { return result }
+            if let result = view as? MatrixWorkspaceView {
+                return result
+            }
             for child in view.subviews {
-                if let result = workspace(in: child) { return result }
+                if let result = workspace(in: child) {
+                    return result
+                }
             }
             return nil
         }
@@ -428,7 +446,7 @@ import Darwin
                 GeometryReader { _ in
                     HStack(spacing: 0) {
                         DependencyGraphCanvas(graph: graph, layout: layout, selectedIndex: graph.mostReferencedIndex,
-                            request: request, onSelect: onSelect, onScale: { _ in }, onCopy: { _ in })
+                                              request: request, onSelect: onSelect, onScale: { _ in }, onCopy: { _ in })
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                         Text("Inspector").frame(width: 260)
                     }
@@ -439,7 +457,7 @@ import Darwin
     }
 
     @MainActor static func hostedGraphSwitch(_ graph: DependencyGraphSnapshot, network: DependencyGraphLayout,
-                                            layered: DependencyGraphLayout) async {
+                                             layered: DependencyGraphLayout) async {
         let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 1200, height: 850),
                               styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -447,18 +465,22 @@ import Darwin
         var selection: Int?
         let select: (Int) -> Void = { selection = $0 }
         let host = NSHostingView(rootView: GraphHostingContent(graph: graph, layout: network,
-            request: .init(action: .focus(graph.mostReferencedIndex)), onSelect: select))
+                                                               request: .init(action: .focus(graph.mostReferencedIndex)), onSelect: select))
         window.contentView = host
         func settle() async {
-            for _ in 0..<4 {
+            for _ in 0 ..< 4 {
                 host.layoutSubtreeIfNeeded()
                 await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
             }
         }
         func findDocument(_ view: NSView) -> GraphDocumentView? {
-            if let document = view as? GraphDocumentView { return document }
+            if let document = view as? GraphDocumentView {
+                return document
+            }
             for child in view.subviews {
-                if let document = findDocument(child) { return document }
+                if let document = findDocument(child) {
+                    return document
+                }
             }
             return nil
         }
@@ -474,7 +496,7 @@ import Darwin
         let point = document.convert(layered.centers[graph.mostReferencedIndex], to: nil)
         func event(_ type: NSEvent.EventType) -> NSEvent {
             NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: 0,
-                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+                               windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
         }
         document.mouseDown(with: event(.leftMouseDown))
         document.mouseUp(with: event(.leftMouseUp))
@@ -484,7 +506,7 @@ import Darwin
         let menu = document.menu(for: event(.rightMouseDown))!
         precondition(menu.items.first?.representedObject as? String == graph.nodes[graph.mostReferencedIndex].name)
         host.rootView = GraphHostingContent(graph: graph, layout: network,
-            request: .init(action: .focus(graph.mostReferencedIndex)), onSelect: select)
+                                            request: .init(action: .focus(graph.mostReferencedIndex)), onSelect: select)
         await settle()
         precondition(findDocument(host) === document && document.frame.size == network.size)
         precondition(scroll.minMagnification == 0.12 && scroll.documentVisibleRect.contains(network.centers[graph.mostReferencedIndex]))
@@ -522,8 +544,8 @@ import Darwin
             precondition(snapshot.nodes.count == names.count && snapshot.edges.count == input.edges.count)
             precondition(layout.centers.count == names.count && model.paths.count <= 20)
             let event: [String: Any] = ["id": id, "variant": variant, "test": "Tests/DependencyPathsModelProbe.swift/graphAllocation",
-                "demand": demand, "sizing": sizing, "metric": "bytes", "observed": observed, "status": "completed"]
-            print("UT_ALLOCATION " + String(data: try JSONSerialization.data(withJSONObject: event), encoding: .utf8)!)
+                                        "demand": demand, "sizing": sizing, "metric": "bytes", "observed": observed, "status": "completed"]
+            try print("UT_ALLOCATION " + String(data: JSONSerialization.data(withJSONObject: event), encoding: .utf8)!)
         }
     }
 
@@ -541,9 +563,9 @@ import Darwin
             precondition(observed <= bound && matrix.cellCount == demand && sorted.cellCount == demand)
             precondition(matrix.nodes.count == snapshot.nodes.count && sorted.viewport.centers.count == snapshot.nodes.count)
             let event: [String: Any] = ["id": id, "variant": variant, "test": "Tests/DependencyPathsModelProbe.swift/matrixAllocation",
-                "demand": demand, "sizing": sizing, "metric": "bytes", "observed": observed, "status": "completed"]
-            print("UT_ALLOCATION " + String(data: try JSONSerialization.data(withJSONObject: event), encoding: .utf8)!)
-            withExtendedLifetime((matrix, sorted)) { }
+                                        "demand": demand, "sizing": sizing, "metric": "bytes", "observed": observed, "status": "completed"]
+            try print("UT_ALLOCATION " + String(data: JSONSerialization.data(withJSONObject: event), encoding: .utf8)!)
+            withExtendedLifetime((matrix, sorted)) {}
         }
     }
 
@@ -565,9 +587,9 @@ import Darwin
                     precondition(layout.centers.count == graph.nodes.count && layout.bands.map(\.count).reduce(0, +) == graph.nodes.count)
                     precondition(matrix.cellCount <= graph.edges.count && document.frame.size == layout.size)
                     let event: [String: Any] = ["id": id, "variant": variant, "test": "Tests/DependencyPathsModelProbe.swift/layeredAllocation",
-                        "demand": graph.nodes.count, "sizing": graph.edges.count, "metric": "bytes", "observed": observed, "status": "completed"]
-                    print("UT_ALLOCATION " + String(data: try JSONSerialization.data(withJSONObject: event), encoding: .utf8)!)
-                    withExtendedLifetime((layout, matrix, document)) { }
+                                                "demand": graph.nodes.count, "sizing": graph.edges.count, "metric": "bytes", "observed": observed, "status": "completed"]
+                    try print("UT_ALLOCATION " + String(data: JSONSerialization.data(withJSONObject: event), encoding: .utf8)!)
+                    withExtendedLifetime((layout, matrix, document)) {}
                 }
             }
         }
@@ -577,9 +599,15 @@ import Darwin
         let arguments = Array(CommandLine.arguments.dropFirst())
         let mode = arguments.first ?? "all"
         let input = try fixture(at: arguments.count > 1 && arguments[1] != "-" ? arguments[1] : nil)
-        if mode == "layout-allocation-batch" { try layeredAllocation(Array(arguments.dropFirst(2)), input); return }
-        if mode.hasPrefix("allocation-") { try await allocation(mode, input); return }
-        if mode.hasPrefix("matrix-allocation-") { try matrixAllocation(String(mode.dropFirst(7)), input); return }
+        if mode == "layout-allocation-batch" {
+            try layeredAllocation(Array(arguments.dropFirst(2)), input); return
+        }
+        if mode.hasPrefix("allocation-") {
+            try await allocation(mode, input); return
+        }
+        if mode.hasPrefix("matrix-allocation-") {
+            try matrixAllocation(String(mode.dropFirst(7)), input); return
+        }
         let before = allocatedBytes(), began = DispatchTime.now().uptimeNanoseconds
         let snapshot = try DependencyGraphSnapshot(subgraph: input.subgraph, from: input.start, to: input.end)
         let layout = try DependencyGraphLayout.make(for: snapshot)

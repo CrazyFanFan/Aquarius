@@ -40,36 +40,53 @@ enum ToolWindowID {
         podspecRequest = request
         podspecTask = Task { @MainActor [weak self] in
             let result = await treeModel.lookupPodspec(for: pod)
-            guard !Task.isCancelled, let self, self.podspecRequest?.id == request.id else { return }
-            self.podspecRequest?.info = result.info
+            guard !Task.isCancelled, let self, podspecRequest?.id == request.id else {
+                return
+            }
+            podspecRequest?.info = result.info
             self.podspecRequest?.lookup = result
-            self.podspecRequest?.isLoading = false
-            self.podspecTask = nil
+            podspecRequest?.isLoading = false
+            podspecTask = nil
         }
     }
 
     func retryPodspec() {
-        guard let request = podspecRequest else { return }
+        guard let request = podspecRequest else {
+            return
+        }
         podspecTask?.cancel()
         podspecRequest?.isLoading = true
         podspecTask = Task { @MainActor [weak self] in
             let result = await PodspecLookup.find(request.context)
-            guard !Task.isCancelled, let self, self.podspecRequest?.id == request.id else { return }
-            self.podspecRequest?.info = result.info
+            guard !Task.isCancelled, let self, podspecRequest?.id == request.id else {
+                return
+            }
+            podspecRequest?.info = result.info
             self.podspecRequest?.lookup = result
-            self.podspecRequest?.isLoading = false
-            self.podspecTask = nil
+            podspecRequest?.isLoading = false
+            podspecTask = nil
         }
     }
 
     func chooseLocalPodspec() -> LocalizedStringResource? {
-        guard let request = podspecRequest, let url = PodspecLocationPicker.selectFile(for: request.context) else { return nil }
+        guard let request = podspecRequest, let url = PodspecLocationPicker.selectFile(for: request.context) else {
+            return nil
+        }
         let active = url.startAccessingSecurityScopedResource()
-        defer { if active { url.stopAccessingSecurityScopedResource() } }
-        guard let file = PodspecLookup.read(url, scope: url) else { return "Unable to Read Selected Podspec" }
-        guard case .content = file.content else { return "Unable to Read Selected Podspec" }
-        guard PodspecLookup.matches(file, context: request.context) else { return "The selected Podspec does not match the module and version in Podfile.lock." }
-        guard let bookmark = SecurityScopedBookmarks.bookmark(for: url) else { return "Unable to Save File Access" }
+        defer {
+            if active {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+        guard let file = PodspecLookup.read(url, scope: url), case .content = file.content else {
+            return "Unable to Read Selected Podspec"
+        }
+        guard PodspecLookup.matches(file, context: request.context) else {
+            return "The selected Podspec does not match the module and version in Podfile.lock."
+        }
+        guard let bookmark = SecurityScopedBookmarks.bookmark(for: url) else {
+            return "Unable to Save File Access"
+        }
         AppSettings.shared.podspecFileBookmarks[request.context.projectURL, default: [:]][request.context.selectionKey] = bookmark
         podspecTask?.cancel()
         podspecTask = nil
@@ -79,12 +96,23 @@ enum ToolWindowID {
     }
 
     func addPodspecSearchDirectory() -> LocalizedStringResource? {
-        guard let context = podspecRequest?.context, let url = PodspecLocationPicker.selectDirectory(for: context) else { return nil }
+        guard let context = podspecRequest?.context, let url = PodspecLocationPicker.selectDirectory(for: context) else {
+            return nil
+        }
         let active = url.startAccessingSecurityScopedResource()
-        defer { if active { url.stopAccessingSecurityScopedResource() } }
-        do { _ = try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil) }
-        catch { return "Unable to Read Search Directory" }
-        guard let bookmark = SecurityScopedBookmarks.bookmark(for: url) else { return "Unable to Save Folder Access" }
+        defer {
+            if active {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+        do {
+            _ = try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)
+        } catch {
+            return "Unable to Read Search Directory"
+        }
+        guard let bookmark = SecurityScopedBookmarks.bookmark(for: url) else {
+            return "Unable to Save Folder Access"
+        }
         AppSettings.shared.podspecSearchDirectories[context.projectURL, default: [:]][url.standardizedFileURL] = bookmark
         retryPodspec()
         return nil
@@ -94,19 +122,32 @@ enum ToolWindowID {
         guard let selected = FileAccess.requireReadAccess(
             of: location, directoryURL: location, title: String(localized: "Grant Podspec Access"),
             prompt: String(localized: "Grant Access"), allowsEnclosingDirectory: true
-        ) else { return nil }
+        ) else {
+            return nil
+        }
         let active = selected.startAccessingSecurityScopedResource()
-        defer { if active { selected.stopAccessingSecurityScopedResource() } }
-        do { _ = try FileManager.default.contentsOfDirectory(at: location, includingPropertiesForKeys: nil) }
-        catch { return "Unable to Read Search Directory" }
-        guard let bookmark = SecurityScopedBookmarks.bookmark(for: selected) else { return "Unable to Save Folder Access" }
+        defer {
+            if active {
+                selected.stopAccessingSecurityScopedResource()
+            }
+        }
+        do {
+            _ = try FileManager.default.contentsOfDirectory(at: location, includingPropertiesForKeys: nil)
+        } catch {
+            return "Unable to Read Search Directory"
+        }
+        guard let bookmark = SecurityScopedBookmarks.bookmark(for: selected) else {
+            return "Unable to Save Folder Access"
+        }
         AppSettings.shared.podspecAccessBookmarks[selected] = bookmark
         retryPodspec()
         return nil
     }
 
     func removePodspecSearchDirectory(_ location: URL) {
-        guard let context = podspecRequest?.context else { return }
+        guard let context = podspecRequest?.context else {
+            return
+        }
         AppSettings.shared.podspecSearchDirectories[context.projectURL]?[location.standardizedFileURL] = nil
         retryPodspec()
     }

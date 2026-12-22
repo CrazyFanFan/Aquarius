@@ -14,7 +14,9 @@ import Observation
         action()
         let deadline = Date(timeIntervalSinceNow: 5)
         while signal.wait(timeout: .now()) != .success {
-            guard Date() < deadline else { throw CocoaError(.coderInvalidValue) }
+            guard Date() < deadline else {
+                throw CocoaError(.coderInvalidValue)
+            }
             CFRunLoopRunInMode(CFRunLoopMode.defaultMode, deadline.timeIntervalSinceNow, false)
         }
     }
@@ -47,7 +49,9 @@ import Observation
         var results: [[String: Any]] = []
         for variant in ["control", "stress"] {
             if variant == "stress" {
-                for node in model.nodes where node.hasRelatedModules(isShowingDependents: false) { model.toggleExpansion(node: node) }
+                for node in model.nodes where node.hasRelatedModules(isShowingDependents: false) {
+                    model.toggleExpansion(node: node)
+                }
             }
             let before = allocatedBytes()
             if mode == "sort" {
@@ -70,6 +74,6 @@ import Observation
             results.append(["variant": variant, "demand": rows.count, "sizing": roots, "observed": allocated, "bound": bound])
         }
         precondition((results[1]["demand"] as! Int) > (results[1]["sizing"] as! Int))
-        print(String(data: try JSONSerialization.data(withJSONObject: results), encoding: .utf8)!)
+        try print(String(data: JSONSerialization.data(withJSONObject: results), encoding: .utf8)!)
     }
 }

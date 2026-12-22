@@ -29,7 +29,9 @@ enum DependencyExportCache {
 
     /// Only generated exports in the dedicated directory are eligible for cleanup.
     static func clearCache(in directory: URL) throws {
-        guard fileManager.fileExists(atPath: directory.path) else { return }
+        guard fileManager.fileExists(atPath: directory.path) else {
+            return
+        }
         guard directory.lastPathComponent == "Aquarius.DependencyExports",
               try directory.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else {
             throw CocoaError(.fileWriteNoPermission)
@@ -38,7 +40,9 @@ enum DependencyExportCache {
             guard url.lastPathComponent.hasSuffix(".tree.txt"),
                   UUID(uuidString: String(url.lastPathComponent.dropLast(".tree.txt".count))) != nil,
                   try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true,
-                  try url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else { continue }
+                  try url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else {
+                      continue
+                  }
             try fileManager.removeItem(at: url)
         }
     }
@@ -46,8 +50,11 @@ enum DependencyExportCache {
     @discardableResult static func clearGeneratedExports() -> Bool {
         var succeeded = true
         for directory in [systemCacheDirectory, applicationCacheDirectory].compactMap({ $0 }) {
-            do { try clearCache(in: directory) }
-            catch { succeeded = false }
+            do {
+                try clearCache(in: directory)
+            } catch {
+                succeeded = false
+            }
         }
         return succeeded
     }
@@ -58,9 +65,13 @@ enum DependencyExportCache {
             throw CocoaError(.fileWriteNoPermission)
         }
     }
+
     @discardableResult static func revealDirectory() -> Bool {
-        do { try prepareCacheDirectory(selectedDirectory()) }
-        catch { return false }
+        do {
+            try prepareCacheDirectory(selectedDirectory())
+        } catch {
+            return false
+        }
         return NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: selectedDirectory().path)
     }
 
@@ -76,5 +87,4 @@ enum DependencyExportCache {
 
         return fileURL
     }
-
 }

@@ -21,7 +21,9 @@ struct DependencyMatrixCanvas: NSViewRepresentable {
         if let request, scroll.lastRequestID != request.id {
             scroll.lastRequestID = request.id
             DispatchQueue.main.async { [weak workspace] in
-                guard let workspace, workspace.scroll.lastRequestID == request.id else { return }
+                guard let workspace, workspace.scroll.lastRequestID == request.id else {
+                    return
+                }
                 workspace.perform(request.action, layout: layout)
             }
         }
@@ -72,9 +74,10 @@ struct DependencyMatrixCanvas: NSViewRepresentable {
         addSubview(corner)
         addSubview(selectionLabel)
         NotificationCenter.default.addObserver(self, selector: #selector(viewportChanged(_:)),
-            name: NSView.boundsDidChangeNotification, object: scroll.contentView)
+                                               name: NSView.boundsDidChangeNotification, object: scroll.contentView)
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     @objc private func viewportChanged(_ notification: Notification) { refreshHeaders() }
@@ -174,14 +177,18 @@ struct DependencyMatrixCanvas: NSViewRepresentable {
     }
 
     override func updateTrackingAreas() {
-        if let tracking { removeTrackingArea(tracking) }
+        if let tracking {
+            removeTrackingArea(tracking)
+        }
         tracking = NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self)
         addTrackingArea(tracking!)
         super.updateTrackingAreas()
     }
 
     func setHover(row: Int?, column: Int?) {
-        guard row != hoverRow || column != hoverColumn else { return }
+        guard row != hoverRow || column != hoverColumn else {
+            return
+        }
         hoverRow = row
         hoverColumn = column
         needsDisplay = true
@@ -191,10 +198,14 @@ struct DependencyMatrixCanvas: NSViewRepresentable {
     override func draw(_ dirtyRect: NSRect) {
         NSColor.textBackgroundColor.setFill()
         dirtyRect.fill()
-        guard let matrix else { return }
+        guard let matrix else {
+            return
+        }
         let rows = matrix.visiblePositions(from: dirtyRect.minY, to: dirtyRect.maxY)
         let columns = matrix.visiblePositions(from: dirtyRect.minX, to: dirtyRect.maxX)
-        guard !rows.isEmpty, !columns.isEmpty else { return }
+        guard !rows.isEmpty, !columns.isEmpty else {
+            return
+        }
         let selected = matrix.positions[selectedIndex]
         let extent = CGFloat(matrix.nodes.count) * DependencyMatrixLayout.cellSize
         func highlight(_ position: Int, row: Bool, color: NSColor) {
@@ -208,17 +219,21 @@ struct DependencyMatrixCanvas: NSViewRepresentable {
         let accent = NSColor.controlAccentColor
         highlight(selected, row: true, color: accent.withAlphaComponent(0.08))
         highlight(selected, row: false, color: accent.withAlphaComponent(0.08))
-        if let hoverRow { highlight(hoverRow, row: true, color: accent.withAlphaComponent(0.07)) }
-        if let hoverColumn { highlight(hoverColumn, row: false, color: accent.withAlphaComponent(0.07)) }
+        if let hoverRow {
+            highlight(hoverRow, row: true, color: accent.withAlphaComponent(0.07))
+        }
+        if let hoverColumn {
+            highlight(hoverColumn, row: false, color: accent.withAlphaComponent(0.07))
+        }
         let scale = enclosingScrollView?.magnification ?? 1
         let grid = NSBezierPath()
         let step = scale < 0.4 ? 10 : 1
-        for row in rows.lowerBound...rows.upperBound where row % step == 0 || row == matrix.nodes.count {
+        for row in rows.lowerBound ... rows.upperBound where row % step == 0 || row == matrix.nodes.count {
             let y = DependencyMatrixLayout.padding + CGFloat(row) * DependencyMatrixLayout.cellSize
             grid.move(to: CGPoint(x: DependencyMatrixLayout.padding, y: y))
             grid.line(to: CGPoint(x: DependencyMatrixLayout.padding + extent, y: y))
         }
-        for column in columns.lowerBound...columns.upperBound where column % step == 0 || column == matrix.nodes.count {
+        for column in columns.lowerBound ... columns.upperBound where column % step == 0 || column == matrix.nodes.count {
             let x = DependencyMatrixLayout.padding + CGFloat(column) * DependencyMatrixLayout.cellSize
             grid.move(to: CGPoint(x: x, y: DependencyMatrixLayout.padding))
             grid.line(to: CGPoint(x: x, y: DependencyMatrixLayout.padding + extent))
@@ -251,7 +266,9 @@ struct DependencyMatrixCanvas: NSViewRepresentable {
             let relation = matrix.contains(row: cell.row, column: cell.column) ?
                 String(localized: "Direct Dependency") : String(localized: "No Direct Dependency")
             toolTip = graph.nodes[matrix.nodes[cell.row]].name + " → " + graph.nodes[matrix.nodes[cell.column]].name + "\n" + relation
-        } else { toolTip = nil }
+        } else {
+            toolTip = nil
+        }
     }
 
     override func mouseExited(with event: NSEvent) {
@@ -267,36 +284,50 @@ struct DependencyMatrixCanvas: NSViewRepresentable {
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let dragStart, let scroll = enclosingScrollView else { return }
+        guard let dragStart, let scroll = enclosingScrollView else {
+            return
+        }
         let dx = event.locationInWindow.x - dragStart.x, dy = event.locationInWindow.y - dragStart.y
-        if hypot(dx, dy) > 4 { didDrag = true }
-        guard didDrag else { return }
+        if hypot(dx, dy) > 4 {
+            didDrag = true
+        }
+        guard didDrag else {
+            return
+        }
         setHover(row: nil, column: nil)
         toolTip = nil
         scroll.contentView.scroll(to: CGPoint(x: scrollStart.x - dx / scroll.magnification,
-                                             y: scrollStart.y + dy / scroll.magnification))
+                                              y: scrollStart.y + dy / scroll.magnification))
         scroll.reflectScrolledClipView(scroll.contentView)
     }
 
     override func mouseUp(with event: NSEvent) {
         defer { dragStart = nil }
-        guard !didDrag, let matrix, let cell = matrix.cell(at: convert(event.locationInWindow, from: nil)) else { return }
+        guard !didDrag, let matrix, let cell = matrix.cell(at: convert(event.locationInWindow, from: nil)) else {
+            return
+        }
         onSelect?(matrix.nodes[cell.column])
     }
 
     override func keyDown(with event: NSEvent) {
-        guard let matrix else { return }
+        guard let matrix else {
+            return
+        }
         if [123, 124, 125, 126].contains(event.keyCode) {
             let step = event.keyCode == 123 || event.keyCode == 126 ? -1 : 1
             let position = (matrix.positions[selectedIndex] + step + matrix.nodes.count) % matrix.nodes.count
             let node = matrix.nodes[position]
             onSelect?(node)
             (enclosingScrollView as? GraphScrollView)?.perform(.focus(node), layout: matrix.viewport)
-        } else { super.keyDown(with: event) }
+        } else {
+            super.keyDown(with: event)
+        }
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {
-        guard let matrix, let graph, let cell = matrix.cell(at: convert(event.locationInWindow, from: nil)) else { return nil }
+        guard let matrix, let graph, let cell = matrix.cell(at: convert(event.locationInWindow, from: nil)) else {
+            return nil
+        }
         let menu = NSMenu()
         let item = NSMenuItem(title: String(localized: "Copy Module Name"), action: #selector(copyModule(_:)), keyEquivalent: "")
         item.target = self
@@ -306,7 +337,9 @@ struct DependencyMatrixCanvas: NSViewRepresentable {
     }
 
     @objc private func copyModule(_ sender: NSMenuItem) {
-        if let name = sender.representedObject as? String { onCopy?(name) }
+        if let name = sender.representedObject as? String {
+            onCopy?(name)
+        }
     }
 }
 
@@ -323,10 +356,13 @@ struct DependencyMatrixCanvas: NSViewRepresentable {
         clipsToBounds = true
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func updateTrackingAreas() {
-        if let tracking { removeTrackingArea(tracking) }
+        if let tracking {
+            removeTrackingArea(tracking)
+        }
         tracking = NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self)
         addTrackingArea(tracking!)
         super.updateTrackingAreas()
@@ -335,11 +371,13 @@ struct DependencyMatrixCanvas: NSViewRepresentable {
     override func draw(_ dirtyRect: NSRect) {
         NSColor.controlBackgroundColor.setFill()
         dirtyRect.fill()
-        guard let document, let matrix = document.matrix, let graph = document.graph else { return }
+        guard let document, let matrix = document.matrix, let graph = document.graph else {
+            return
+        }
         let scale = document.enclosingScrollView?.magnification ?? 1
         let visible = document.visibleRect
         let positions = matrix.visiblePositions(from: isColumn ? visible.minX : visible.minY,
-                                               to: isColumn ? visible.maxX : visible.maxY)
+                                                to: isColumn ? visible.maxX : visible.maxY)
         let selected = matrix.positions[document.selectedIndex]
         let hovered = isColumn ? document.hoverColumn : document.hoverRow
         let spacing: CGFloat = showsNames ? 18 : 36
@@ -366,14 +404,16 @@ struct DependencyMatrixCanvas: NSViewRepresentable {
             }
             // An overview uses numbered rulers; full names stay in the fixed selection heading.
             let nearHover = position != hovered && hoverCoordinate.map { abs(center - $0) < spacing } == true
-            guard !nearHover, active || (position % stride == 0 && abs(center - selectedCoordinate) >= spacing) else { continue }
+            guard !nearHover, active || (position % stride == 0 && abs(center - selectedCoordinate) >= spacing) else {
+                continue
+            }
             let name = (showsNames ? graph.nodes[matrix.nodes[position]].name : String(position + 1)) as NSString
             let attributes: [NSAttributedString.Key: Any] = [
                 .font: NSFont.systemFont(ofSize: 11, weight: active ? .semibold : .regular),
                 .foregroundColor: active ? tint : NSColor.secondaryLabelColor,
                 .paragraphStyle: style
             ]
-            if isColumn && showsNames {
+            if isColumn, showsNames {
                 NSGraphicsContext.saveGraphicsState()
                 let columnStyle = NSMutableParagraphStyle()
                 columnStyle.lineBreakMode = .byTruncatingTail
@@ -399,7 +439,9 @@ struct DependencyMatrixCanvas: NSViewRepresentable {
     }
 
     private func position(with event: NSEvent) -> Int? {
-        guard let document, let matrix = document.matrix else { return nil }
+        guard let document, let matrix = document.matrix else {
+            return nil
+        }
         let point = document.convert(event.locationInWindow, from: nil)
         return matrix.position(at: isColumn ? point.x : point.y)
     }
@@ -410,7 +452,9 @@ struct DependencyMatrixCanvas: NSViewRepresentable {
         if let position, let matrix = document?.matrix, let graph = document?.graph {
             let node = matrix.nodes[position]
             toolTip = graph.nodes[node].name + "\n" + String(localized: "Direct References: \(graph.incoming[node].count), Dependencies: \(graph.outgoing[node].count)")
-        } else { toolTip = nil }
+        } else {
+            toolTip = nil
+        }
     }
 
     override func mouseExited(with event: NSEvent) {
@@ -419,7 +463,9 @@ struct DependencyMatrixCanvas: NSViewRepresentable {
     }
 
     override func mouseDown(with event: NSEvent) {
-        guard let position = position(with: event), let matrix = document?.matrix else { return }
+        guard let position = position(with: event), let matrix = document?.matrix else {
+            return
+        }
         document?.onSelect?(matrix.nodes[position])
     }
 }

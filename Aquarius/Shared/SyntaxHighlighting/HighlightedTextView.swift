@@ -100,7 +100,9 @@ struct HighlightedTextView: NSViewRepresentable {
             )
         }
 
-        if didUpdateContent { (scrollView.verticalRulerView as? LineNumberRulerView)?.refresh() }
+        if didUpdateContent {
+            (scrollView.verticalRulerView as? LineNumberRulerView)?.refresh()
+        }
     }
 
     private func configureWrapping(for textView: NSTextView, in scrollView: NSScrollView) {
@@ -134,11 +136,12 @@ struct HighlightedTextView: NSViewRepresentable {
     }
 
     func render(contents: String, syntax: HighlightedTextView.Syntax, colorScheme: ColorScheme) -> NSAttributedString {
-        if matches(contents: contents, syntax: syntax, colorScheme: colorScheme), let attributedString { return attributedString }
-        let result: NSAttributedString
-        switch syntax {
-        case .ruby: result = RubyDSLHighlightedText.highlight(contents)
-        case .json: result = JSONHighlightedText.highlight(contents) ?? HighlightedTextStyle.plain(contents)
+        if matches(contents: contents, syntax: syntax, colorScheme: colorScheme), let attributedString {
+            return attributedString
+        }
+        let result: NSAttributedString = switch syntax {
+        case .ruby: RubyDSLHighlightedText.highlight(contents)
+        case .json: JSONHighlightedText.highlight(contents) ?? HighlightedTextStyle.plain(contents)
         }
         self.contents = contents
         self.syntax = syntax
@@ -154,7 +157,7 @@ private final class LineNumberRulerView: NSRulerView {
     private var textAttributes: [NSAttributedString.Key: Any] {
         [
             .font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular),
-            .foregroundColor: NSColor.secondaryLabelColor,
+            .foregroundColor: NSColor.secondaryLabelColor
         ]
     }
 
@@ -312,7 +315,9 @@ private extension HighlightedTextView {
 
     func filterNodes(in textView: NSTextView, coordinator: Coordinator,
                      rebuildMatches: Bool, navigates: Bool, direction: Int) {
-        guard let layout = textView.layoutManager else { return }
+        guard let layout = textView.layoutManager else {
+            return
+        }
         let oldRange = coordinator.matchRanges.indices.contains(coordinator.selectedMatchIndex)
             ? coordinator.matchRanges[coordinator.selectedMatchIndex] : nil
         let didClearSearch = !coordinator.searchText.isEmpty && searchText.isEmpty
@@ -332,7 +337,9 @@ private extension HighlightedTextView {
 
         guard !coordinator.matchRanges.isEmpty else {
             coordinator.selectedMatchIndex = 0
-            if didClearSearch { textView.setSelectedRange(NSRange(location: 0, length: 0)) }
+            if didClearSearch {
+                textView.setSelectedRange(NSRange(location: 0, length: 0))
+            }
             return
         }
         if navigates {
@@ -380,7 +387,7 @@ enum HighlightedTextStyle {
     static var baseAttributes: [NSAttributedString.Key: Any] {
         [
             .font: font,
-            .foregroundColor: NSColor.labelColor,
+            .foregroundColor: NSColor.labelColor
         ]
     }
 

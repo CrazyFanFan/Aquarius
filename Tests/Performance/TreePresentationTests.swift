@@ -51,7 +51,7 @@ final class TreePresentationTests: XCTestCase, @unchecked Sendable {
     }
 
     func testSnapshot_deepChainDoesNotCreateAncestorGuidesWithoutSiblings() {
-        let nodes = (0..<10_000).map { node($0, "Chain") }
+        let nodes = (0 ..< 10000).map { node($0, "Chain") }
         let result = DependencyTreeSnapshot(nodes: nodes)
         XCTAssertEqual(result.rootCount, 1)
         XCTAssertEqual(result.rows.count, nodes.count)

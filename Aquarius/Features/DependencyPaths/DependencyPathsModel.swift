@@ -42,7 +42,9 @@ enum DependencyPathGroup: String, Hashable {
 
     @ObservationIgnored var searchQuery = "" {
         didSet {
-            guard searchQuery != oldValue else { return }
+            guard searchQuery != oldValue else {
+                return
+            }
 
             let value = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -57,7 +59,9 @@ enum DependencyPathGroup: String, Hashable {
 
     @ObservationIgnored var showsRelatedModulesOnly = true {
         didSet {
-            guard showsRelatedModulesOnly != oldValue else { return }
+            guard showsRelatedModulesOnly != oldValue else {
+                return
+            }
 
             refreshCandidates()
             loadSearchSuggestions()
@@ -98,11 +102,7 @@ enum DependencyPathGroup: String, Hashable {
         let canReachEnd = try reachableNodes(from: endName, graph: reverseGraph)
         let relationNodes = reachableFromStart.intersection(canReachEnd)
 
-        guard relationNodes.contains(startName), relationNodes.contains(endName) else {
-            return nil
-        }
-
-        guard let shortestDepth = try shortestDepth(from: startName, to: endName, graph: graph) else {
+        guard relationNodes.contains(startName), relationNodes.contains(endName), let shortestDepth = try shortestDepth(from: startName, to: endName, graph: graph) else {
             return nil
         }
 
@@ -138,7 +138,9 @@ enum DependencyPathGroup: String, Hashable {
 
             let node = queue[head]
             head += 1
-            guard let depth = depths[node] else { continue }
+            guard let depth = depths[node] else {
+                continue
+            }
 
             for nextNode in graph[node] ?? [] where relationNodes.contains(nextNode) {
                 if depths[nextNode] == nil {
@@ -150,8 +152,12 @@ enum DependencyPathGroup: String, Hashable {
 
         let maxDepth = depths.values.max() ?? 0
         var levels = Array(repeating: [String](), count: maxDepth + 1)
-        for (node, depth) in depths { levels[depth].append(node) }
-        for depth in levels.indices { levels[depth].sort() }
+        for (node, depth) in depths {
+            levels[depth].append(node)
+        }
+        for depth in levels.indices {
+            levels[depth].sort()
+        }
 
         return DependencySubgraph(levels: levels, edges: edges)
     }
@@ -215,7 +221,9 @@ enum DependencyPathGroup: String, Hashable {
     }
 
     func select(_ group: DependencyPathGroup, _ pod: Pod) {
-        guard pod.name != startPod.name, pod != selectedPod else { return }
+        guard pod.name != startPod.name, pod != selectedPod else {
+            return
+        }
         cancel()
         selectedPod = pod
         isLoadingRelation = true
@@ -227,7 +235,7 @@ enum DependencyPathGroup: String, Hashable {
                 var from = group == .dependents ? destination : origin
                 var to = group == .dependents ? origin : destination
                 var summary = try Self.summarizeRelation(from: from, to: to, graph: graph)
-                if group == .all && summary == nil {
+                if group == .all, summary == nil {
                     swap(&from, &to)
                     summary = try Self.summarizeRelation(from: from, to: to, graph: graph)
                 }
@@ -236,7 +244,9 @@ enum DependencyPathGroup: String, Hashable {
                 }
                 try Task.checkCancellation()
                 await MainActor.run {
-                    guard let self, self.relationRequestID == token, !Task.isCancelled else { return }
+                    guard let self, self.relationRequestID == token, !Task.isCancelled else {
+                        return
+                    }
                     self.summary = summary
                     self.graphSnapshot = snapshot
                     self.isLoadingRelation = false
@@ -245,7 +255,9 @@ enum DependencyPathGroup: String, Hashable {
                 }
             } catch {
                 await MainActor.run {
-                    guard let self, self.relationRequestID == token else { return }
+                    guard let self, self.relationRequestID == token else {
+                        return
+                    }
                     self.isLoadingRelation = false
                     self.relationLoadTask = nil
                     self.relationRequestID = nil
@@ -256,7 +268,9 @@ enum DependencyPathGroup: String, Hashable {
 
     /// Path enumeration is optional. The default graph view only constructs nodes and edges.
     func loadPathPreview() {
-        guard let graph = graphSnapshot, !hasLoadedPathPreview, !isLoadingPaths else { return }
+        guard let graph = graphSnapshot, !hasLoadedPathPreview, !isLoadingPaths else {
+            return
+        }
         isLoadingPaths = true
         let token = UUID()
         pathRequestID = token
@@ -264,18 +278,22 @@ enum DependencyPathGroup: String, Hashable {
             do {
                 let result = try DependencyPathSearch.shortestPaths(
                     from: graph.nodes[graph.startIndex].name, to: graph.nodes[graph.endIndex].name,
-                    graph: graph.adjacencyByName(), limit: Self.maxPathCount, frameLimit: 50_000
+                    graph: graph.adjacencyByName(), limit: Self.maxPathCount, frameLimit: 50000
                 )
                 try Task.checkCancellation()
                 await MainActor.run {
-                    guard let self, self.pathRequestID == token, !Task.isCancelled else { return }
+                    guard let self, self.pathRequestID == token, !Task.isCancelled else {
+                        return
+                    }
                     self.paths = result.paths
                     self.isPathSearchLimited = result.isLimited
                     self.finishPathPreview()
                 }
-            } catch DependencyPathSearch.SearchError.explorationLimitReached(let paths) {
+            } catch let DependencyPathSearch.SearchError.explorationLimitReached(paths) {
                 await MainActor.run {
-                    guard let self, self.pathRequestID == token, !Task.isCancelled else { return }
+                    guard let self, self.pathRequestID == token, !Task.isCancelled else {
+                        return
+                    }
                     self.paths = paths
                     self.isPathSearchLimited = true
                     self.didReachPathWorkLimit = true
@@ -283,7 +301,9 @@ enum DependencyPathGroup: String, Hashable {
                 }
             } catch {
                 await MainActor.run {
-                    guard let self, self.pathRequestID == token else { return }
+                    guard let self, self.pathRequestID == token else {
+                        return
+                    }
                     self.isLoadingPaths = false
                     self.pathLoadTask = nil
                     self.pathRequestID = nil
@@ -319,7 +339,6 @@ enum DependencyPathGroup: String, Hashable {
         paths = []
         hasLoadedPathPreview = false
     }
-
 }
 
 private extension DependencyPathsModel {
@@ -362,7 +381,9 @@ private extension DependencyPathsModel {
         if searchQuery.isEmpty {
             candidateGroups = candidatePods.map { group, pods in
                 (group, pods.compactMap { pod -> (Pod, Set<String.Index>?)? in
-                    guard pod.name != startPod.name else { return nil }
+                    guard pod.name != startPod.name else {
+                        return nil
+                    }
                     return (pod, nil)
                 })
             }
@@ -370,7 +391,9 @@ private extension DependencyPathsModel {
             let lowercasedQuery = searchQuery.lowercased()
             candidateGroups = candidatePods.compactMap { group, pods in
                 (group, pods.compactMap { pod in
-                    guard pod.name != startPod.name else { return nil }
+                    guard pod.name != startPod.name else {
+                        return nil
+                    }
                     return pod.lowercasedName.fuzzyMatch(lowercasedQuery).map { (pod, $0) }
                 })
             }

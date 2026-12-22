@@ -13,7 +13,7 @@ import Foundation
     private static let pasteboard = NSPasteboard.general
 
     @discardableResult static func write(_ string: String) -> Bool {
-        return autoreleasepool {
+        autoreleasepool {
             pasteboard.declareTypes([.string], owner: nil)
             return pasteboard.setString(string, forType: .string)
         }

@@ -30,20 +30,20 @@ final class DependencyGraphTests: XCTestCase, @unchecked Sendable {
         let value = try graph([("Root", "A"), ("A", "B"), ("B", "A"), ("B", "End"), ("C", "C")])
         XCTAssertEqual(value.cycleGroups.map { $0.map { value.nodes[$0].name } }, [["A", "B"], ["C"]])
         XCTAssertNil(value.cycleGroupByNode[value.startIndex])
-        XCTAssertEqual(value.cycleGroupByNode[value.index(named: "A")!], value.cycleGroupByNode[value.index(named: "B")!])
+        XCTAssertEqual(try value.cycleGroupByNode[XCTUnwrap(value.index(named: "A"))], try value.cycleGroupByNode[XCTUnwrap(value.index(named: "B"))])
     }
 
     func testCycles_acyclicAndDeepGraphsDoNotUseRecursiveStack() throws {
-        let edges = (0..<5_000).map { ("N\($0)", "N\($0 + 1)") }
+        let edges = (0 ..< 5000).map { ("N\($0)", "N\($0 + 1)") }
         let value = try graph(edges, start: "N0", end: "N5000")
-        XCTAssertEqual(value.nodes.count, 5_001)
+        XCTAssertEqual(value.nodes.count, 5001)
         XCTAssertTrue(value.cycleGroups.isEmpty)
     }
 
     func testMatching_caseTrimAndUnicodeKeepGraphIntact() throws {
         let value = try graph([("Root", "RxSwift"), ("RxSwift", "End"), ("CAFÉ", "End")])
-        XCTAssertEqual(value.matchingNodes(" \n RXSwiFT\t"), [value.index(named: "RxSwift")!])
-        XCTAssertEqual(value.matchingNodes("café"), [value.index(named: "CAFÉ")!])
+        XCTAssertEqual(value.matchingNodes(" \n RXSwiFT\t"), try [XCTUnwrap(value.index(named: "RxSwift"))])
+        XCTAssertEqual(value.matchingNodes("café"), try [XCTUnwrap(value.index(named: "CAFÉ"))])
         XCTAssertEqual(value.matchingNodes("missing"), [])
         XCTAssertEqual(value.matchingNodes(" \n"), [])
         XCTAssertEqual(value.nodes.count, 4)
@@ -57,7 +57,7 @@ final class DependencyGraphTests: XCTestCase, @unchecked Sendable {
     }
 
     func testLayout_isDeterministicAndEveryCardFitsWithoutOverlap() throws {
-        let edges = (0..<36).flatMap { [("Root", "N\($0)"), ("N\($0)", "Hub")] } + [("Hub", "End")]
+        let edges = (0 ..< 36).flatMap { [("Root", "N\($0)"), ("N\($0)", "Hub")] } + [("Hub", "End")]
         let first = try DependencyGraphLayout.make(for: graph(edges))
         let second = try DependencyGraphLayout.make(for: graph(edges))
         XCTAssertEqual(first.centers, second.centers)
@@ -65,17 +65,21 @@ final class DependencyGraphTests: XCTestCase, @unchecked Sendable {
         let bounds = CGRect(origin: .zero, size: first.size)
         for a in first.centers.indices {
             XCTAssertTrue(bounds.contains(first.frame(at: a)))
-            for b in 0..<a { XCTAssertFalse(first.frame(at: a).intersects(first.frame(at: b))) }
+            for b in 0 ..< a {
+                XCTAssertFalse(first.frame(at: a).intersects(first.frame(at: b)))
+            }
         }
     }
 
     func testLayout_largeGraphUsesBoundedPlacementAndRetainsAllNodes() throws {
-        let edges = (0..<450).flatMap { [("Root", "N\($0)"), ("N\($0)", "End")] }
+        let edges = (0 ..< 450).flatMap { [("Root", "N\($0)"), ("N\($0)", "End")] }
         let value = try graph(edges)
         let layout = try DependencyGraphLayout.make(for: value)
         XCTAssertEqual(layout.centers.count, 452)
         XCTAssertEqual(Set(layout.centers.map { "\($0.x),\($0.y)" }).count, 452)
-        for index in layout.centers.indices { XCTAssertTrue(CGRect(origin: .zero, size: layout.size).contains(layout.frame(at: index))) }
+        for index in layout.centers.indices {
+            XCTAssertTrue(CGRect(origin: .zero, size: layout.size).contains(layout.frame(at: index)))
+        }
     }
 
     func testSnapshot_andLayoutHonorCancellation() async throws {

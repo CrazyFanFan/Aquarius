@@ -53,10 +53,14 @@ enum VisibleNodesText {
     static func byteCount(for lines: [Line]) throws -> Int {
         var size = max(lines.count - 1, 0)
         for line in lines {
-            guard line.depth >= 0 else { throw EncodingError.invalidDepth }
+            guard line.depth >= 0 else {
+                throw EncodingError.invalidDepth
+            }
             let (withIndent, indentOverflow) = size.addingReportingOverflow(line.depth)
             let (withName, nameOverflow) = withIndent.addingReportingOverflow(line.name.count)
-            guard !indentOverflow && !nameOverflow else { throw EncodingError.contentTooLarge }
+            guard !indentOverflow, !nameOverflow else {
+                throw EncodingError.contentTooLarge
+            }
             size = withName
         }
         return size
@@ -64,8 +68,12 @@ enum VisibleNodesText {
 
     private static func encode(_ lines: [Line], into writer: inout Writer) throws {
         for (index, line) in lines.enumerated() {
-            if index & 0xFF == 0 { try Task.checkCancellation() }
-            if index != 0 { try writer.appendByte(10) }
+            if index & 0xFF == 0 {
+                try Task.checkCancellation()
+            }
+            if index != 0 {
+                try writer.appendByte(10)
+            }
             var remaining = line.depth
             while remaining > 0 {
                 let count = min(remaining, tabs.count)
@@ -92,18 +100,24 @@ enum VisibleNodesText {
                     try handle.write(contentsOf: data)
                     return
                 }
-                if buffer.count + data.count > bufferLimit { try flush() }
+                if buffer.count + data.count > bufferLimit {
+                    try flush()
+                }
             }
             buffer.append(data)
         }
 
         mutating func appendByte(_ byte: UInt8) throws {
-            if handle != nil && buffer.count == bufferLimit { try flush() }
+            if handle != nil, buffer.count == bufferLimit {
+                try flush()
+            }
             buffer.append(byte)
         }
 
         mutating func flush() throws {
-            guard let handle, !buffer.isEmpty else { return }
+            guard let handle, !buffer.isEmpty else {
+                return
+            }
             try handle.write(contentsOf: buffer)
             buffer.removeAll(keepingCapacity: true)
         }

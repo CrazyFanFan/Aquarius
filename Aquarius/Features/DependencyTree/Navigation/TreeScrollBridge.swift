@@ -40,8 +40,11 @@ final class TreeScrollTrackingView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if window == nil { disconnect() }
-        else { needsLayout = true }
+        if window == nil {
+            disconnect()
+        } else {
+            needsLayout = true
+        }
     }
 
     override func layout() {
@@ -50,7 +53,9 @@ final class TreeScrollTrackingView: NSView {
     }
 
     func connectAndApply() {
-        guard window != nil else { return }
+        guard window != nil else {
+            return
+        }
         if scrollView == nil, let found = enclosingScrollView ?? matchingScrollView() {
             scrollView = found
             let clip = found.contentView
@@ -63,15 +68,21 @@ final class TreeScrollTrackingView: NSView {
             }
             recordViewport()
         }
-        guard let scrollView, let request, appliedSequence != request.sequence else { return }
+        guard let scrollView, let request, appliedSequence != request.sequence else {
+            return
+        }
 
         var destination = scrollView.contentView.bounds.origin
         switch request.destination {
         case let .restore(origin):
             destination = origin
         case let .reveal(_, index):
-            guard useTable else { return } // ScrollViewReader handles the grid's exact row bounds.
-            guard let table = Self.tableView(in: scrollView.documentView), index < table.numberOfRows else { return }
+            guard useTable else {
+                return
+            } // ScrollViewReader handles the grid's exact row bounds.
+            guard let table = Self.tableView(in: scrollView.documentView), index < table.numberOfRows else {
+                return
+            }
             let row = table.convert(table.rect(ofRow: index), to: scrollView.contentView)
             let visible = scrollView.contentView.bounds
             if row.minY < visible.minY {
@@ -101,7 +112,9 @@ final class TreeScrollTrackingView: NSView {
                 clip.animator().setBoundsOrigin(destination)
             } completionHandler: { [weak self, weak scrollView] in
                 DispatchQueue.main.async {
-                    if let scrollView { scrollView.reflectScrolledClipView(scrollView.contentView) }
+                    if let scrollView {
+                        scrollView.reflectScrolledClipView(scrollView.contentView)
+                    }
                     self?.finishScroll(sequence)
                 }
             }
@@ -118,19 +131,25 @@ final class TreeScrollTrackingView: NSView {
     }
 
     func disconnect() {
-        if let boundsObserver { NotificationCenter.default.removeObserver(boundsObserver) }
+        if let boundsObserver {
+            NotificationCenter.default.removeObserver(boundsObserver)
+        }
         boundsObserver = nil
         scrollView?.contentView.postsBoundsChangedNotifications = previousPostsBoundsNotifications
         scrollView = nil
     }
 
     private func recordViewport() {
-        guard let scrollView else { return }
+        guard let scrollView else {
+            return
+        }
         navigation?.viewport = TreeViewport(origin: scrollView.contentView.bounds.origin, useTable: useTable)
     }
 
     private func matchingScrollView() -> NSScrollView? {
-        guard let root = window?.contentView, !bounds.isEmpty else { return nil }
+        guard let root = window?.contentView, !bounds.isEmpty else {
+            return nil
+        }
         let area = convert(bounds, to: nil)
         var best: NSScrollView?
         var largestOverlap: CGFloat = 0
@@ -145,17 +164,25 @@ final class TreeScrollTrackingView: NSView {
                     largestOverlap = size
                 }
             }
-            for child in view.subviews { visit(child) }
+            for child in view.subviews {
+                visit(child)
+            }
         }
         visit(root)
         return best
     }
 
     private static func tableView(in view: NSView?) -> NSTableView? {
-        guard let view else { return nil }
-        if let table = view as? NSTableView { return table }
+        guard let view else {
+            return nil
+        }
+        if let table = view as? NSTableView {
+            return table
+        }
         for child in view.subviews {
-            if let table = tableView(in: child) { return table }
+            if let table = tableView(in: child) {
+                return table
+            }
         }
         return nil
     }

@@ -13,6 +13,7 @@ struct DependencyTreeRowView: View, Equatable {
     let ignoresDepth: Bool
     var isSelected = false
     var onInspect: () -> Void = {}
+
     var onToggleExpansion: () -> Void = {}
 
     private static let horizontalPadding: CGFloat = 10
@@ -32,19 +33,27 @@ struct DependencyTreeRowView: View, Equatable {
         .contentShape(Rectangle())
         .help(row.relatedModuleCount > 0 ? Text("Click to inspect; double-click to expand or collapse.") : Text("Select a Module"))
         .simultaneousGesture(SpatialTapGesture().onEnded { value in
-            guard !isDisclosureHit(value.location) else { return }
+            guard !isDisclosureHit(value.location) else {
+                return
+            }
             onInspect()
         })
         .simultaneousGesture(SpatialTapGesture(count: 2).onEnded { value in
-            guard !isDisclosureHit(value.location) else { return }
+            guard !isDisclosureHit(value.location) else {
+                return
+            }
             onInspect()
-            if row.relatedModuleCount > 0 { onToggleExpansion() }
+            if row.relatedModuleCount > 0 {
+                onToggleExpansion()
+            }
         })
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 
     private func isDisclosureHit(_ point: CGPoint) -> Bool {
-        guard row.relatedModuleCount > 0 else { return false }
+        guard row.relatedModuleCount > 0 else {
+            return false
+        }
         let start = Self.horizontalPadding + DependencyTreeGuidesView.contentInset(depth: row.depth, ignoresDepth: ignoresDepth)
         return point.x >= start && point.x < start + DependencyTreeGuidesView.disclosureWidth
     }

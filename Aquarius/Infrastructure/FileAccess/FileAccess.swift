@@ -26,7 +26,9 @@ enum FileAccess {
         panel.showsHiddenFiles = url.pathComponents.contains { $0.hasPrefix(".") }
         panel.title = title
         panel.prompt = prompt
-        if let message { panel.message = message }
+        if let message {
+            panel.message = message
+        }
         panel.directoryURL = directoryURL ?? url
         panel.representedURL = url
         let validator = FolderAccessValidator(target: url, allowsEnclosingDirectory: allowsEnclosingDirectory)
@@ -52,7 +54,9 @@ enum FileAccess {
     }
 
     func accepts(_ directory: URL) -> Bool {
-        if allowsEnclosingDirectory { return FileReadAccess.directory(directory, contains: target) }
+        if allowsEnclosingDirectory {
+            return FileReadAccess.directory(directory, contains: target)
+        }
         return directory.standardizedFileURL.resolvingSymlinksInPath() == target.standardizedFileURL.resolvingSymlinksInPath()
     }
 

@@ -6,7 +6,7 @@ struct NativeSearchField: NSViewRepresentable {
     @Environment(\.locale) private var locale
     @Binding var text: String
     var prompt: LocalizedStringResource = "Search"
-    var onNavigate: ((Int) -> Void)? = nil
+    var onNavigate: ((Int) -> Void)?
     var focusRequest = 0
 
     func makeCoordinator() -> Coordinator {
@@ -34,11 +34,15 @@ struct NativeSearchField: NSViewRepresentable {
         let placeholder = String(localized: localizedPrompt)
         field.placeholderString = placeholder
         field.setAccessibilityLabel(placeholder)
-        if field.stringValue != text { field.stringValue = text }
+        if field.stringValue != text {
+            field.stringValue = text
+        }
         if context.coordinator.focusRequest != focusRequest {
             context.coordinator.focusRequest = focusRequest
             DispatchQueue.main.async { [weak field] in
-                guard let field else { return }
+                guard let field else {
+                    return
+                }
                 field.window?.makeFirstResponder(field)
                 field.selectText(nil)
             }
@@ -60,7 +64,9 @@ struct NativeSearchField: NSViewRepresentable {
         }
 
         func controlTextDidChange(_ notification: Notification) {
-            guard let field = notification.object as? NSTextField else { return }
+            guard let field = notification.object as? NSTextField else {
+                return
+            }
             text.wrappedValue = field.stringValue
         }
 
@@ -68,8 +74,12 @@ struct NativeSearchField: NSViewRepresentable {
             let command = NSStringFromSelector(commandSelector)
             guard let onNavigate,
                   ["insertNewline:", "insertLineBreak:", "insertNewlineIgnoringFieldEditor:"].contains(command),
-                  !textView.hasMarkedText() else { return false }
-            guard !text.wrappedValue.isEmpty else { return true }
+                  !textView.hasMarkedText() else {
+                      return false
+                  }
+            guard !text.wrappedValue.isEmpty else {
+                return true
+            }
             let backwards = command == "insertLineBreak:" || NSApp.currentEvent?.modifierFlags.contains(.shift) == true
             onNavigate(backwards ? -1 : 1)
             return true

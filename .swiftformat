@@ -35,4 +35,5 @@
 
 # rules
 
+--enable wrapDoBodies, wrapIfStatementBodies, wrapIfExpressionBodies, wrapLoopBodies, wrapGuardStatementBodies
 --disable indent, strongOutlets, todos, trailingCommas, unusedArguments, wrapMultilineStatementBraces

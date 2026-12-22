@@ -25,9 +25,10 @@ private struct RecursiveCopyFrame {
 
 // MARK: - Data Copy
 
+@MainActor
 extension DependencyTreeModel {
-    @MainActor func startCopy(of pod: Pod, strategy: CopyStrategy,
-                                  isShowingDependents direction: Bool? = nil, origin: CopyOrigin = .tree) {
+    func startCopy(of pod: Pod, strategy: CopyStrategy,
+                   isShowingDependents direction: Bool? = nil, origin: CopyOrigin = .tree) {
         resetCopyState()
         isCopying = true
         copyStrategy = strategy
@@ -45,10 +46,14 @@ extension DependencyTreeModel {
         let (progressStream, progressContinuation) = AsyncStream<Int>.makeStream()
 
         copyProgressTask = Task { @MainActor [weak self] in
-            guard let self else { return }
+            guard let self else {
+                return
+            }
             for await processedCount in progressStream {
-                guard self.copyRequestID == token else { return }
-                self.copiedNodeCount = processedCount
+                guard copyRequestID == token else {
+                    return
+                }
+                copiedNodeCount = processedCount
             }
         }
 
@@ -64,23 +69,27 @@ extension DependencyTreeModel {
         }
         copyTask = task
         Task { @MainActor [weak self] in
-            guard let self else { return }
+            guard let self else {
+                return
+            }
             let result = await task.value
-            guard !Task.isCancelled, self.copyRequestID == token else { return }
-            self.resetCopyState()
-            self.copyTask = nil
-            self.copyProgressTask?.cancel()
-            self.copyProgressTask = nil
-            self.copyResult = result
+            guard !Task.isCancelled, copyRequestID == token else {
+                return
+            }
+            resetCopyState()
+            copyTask = nil
+            copyProgressTask?.cancel()
+            copyProgressTask = nil
+            copyResult = result
         }
     }
 
-    @MainActor func resetCopyState() {
+    func resetCopyState() {
         isCopying = false
         copyStrategy = nil
     }
 
-    @MainActor func cancelCopy(reportsCancellation: Bool = true) {
+    func cancelCopy(reportsCancellation: Bool = true) {
         copyTask?.cancel()
         copyTask = nil
         copyProgressTask?.cancel()
@@ -162,7 +171,9 @@ private extension DependencyTreeModel {
     }
 
     nonisolated static func writeFormatted(names: [String], to context: TreeExportWriter) {
-        guard let last = names.last else { return }
+        guard let last = names.last else {
+            return
+        }
 
         for name in names.dropLast() {
             context.write(TreeTextFormat.newline)
@@ -201,7 +212,9 @@ private extension DependencyTreeModel {
         context: TreeExportWriter,
         progress: (@Sendable (Int) -> Void)?
     ) throws(CopyError) {
-        guard !Task.isCancelled else { throw .cancelled }
+        guard !Task.isCancelled else {
+            throw .cancelled
+        }
 
         switch context.strategy {
         case .nameOnly:
@@ -240,7 +253,9 @@ private extension DependencyTreeModel {
             }
 
             while var frame = frames.popLast() {
-                guard !Task.isCancelled else { throw CopyError.cancelled }
+                guard !Task.isCancelled else {
+                    throw CopyError.cancelled
+                }
 
                 var childIndex = frame.nextIndex
                 while childIndex < frame.names.count, podsByName[frame.names[childIndex]] == nil {
@@ -276,7 +291,9 @@ private extension DependencyTreeModel {
                 }
 
                 processed += 1
-                if processed & 0x3FF == 0 { progress?(processed) }
+                if processed & 0x3FF == 0 {
+                    progress?(processed)
+                }
             }
 
         case .deduplicated:

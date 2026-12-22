@@ -34,7 +34,9 @@ import SwiftUI
     @ObservationIgnored var copyRequestID = UUID()
     var copyResult: CopyResult? {
         didSet {
-            guard let copyResult else { return }
+            guard let copyResult else {
+                return
+            }
             switch copyResult {
             case let .file(url): Pasteboard.write(url.path)
             case let .string(string): Pasteboard.write(string)
@@ -43,13 +45,17 @@ import SwiftUI
         }
     }
 
-    // load file
+    /// load file
     @ObservationIgnored var lockFile: LockfileLocation {
         didSet {
             if ignoresFileModificationDate {
                 loadLockfile()
             } else {
-                checkWhetherReloadIsNeeded(oldLockFile: oldValue) { if $0 { self.loadLockfile() } }
+                checkWhetherReloadIsNeeded(oldLockFile: oldValue) {
+                    if $0 {
+                        self.loadLockfile()
+                    }
+                }
             }
         }
     }
@@ -63,7 +69,9 @@ import SwiftUI
 
     @ObservationIgnored var searchQuery = "" {
         didSet {
-            guard searchQuery != oldValue else { return }
+            guard searchQuery != oldValue else {
+                return
+            }
 
             let value = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -75,13 +83,14 @@ import SwiftUI
             let snapshot = searchQuery
             searchDebounceTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: 200_000_000)
-                guard let self, !Task.isCancelled else { return }
-                guard self.searchQuery == snapshot else { return }
+                guard let self, !Task.isCancelled, searchQuery == snapshot else {
+                    return
+                }
                 if snapshot.isEmpty {
-                    self.rebuildVisibleNodes(isShowingDependents: self.isShowingDependents)
-                    self.searchSuggestions = []
+                    rebuildVisibleNodes(isShowingDependents: isShowingDependents)
+                    searchSuggestions = []
                 } else {
-                    self.refreshVisibleNodes(isShowingDependents: self.isShowingDependents, resetsExpansion: false)
+                    refreshVisibleNodes(isShowingDependents: isShowingDependents, resetsExpansion: false)
                 }
             }
         }
@@ -89,7 +98,9 @@ import SwiftUI
 
     var browsingDirection: DependencyDirection = AppSettings.shared.browsingDirection {
         didSet {
-            guard browsingDirection != oldValue else { return }
+            guard browsingDirection != oldValue else {
+                return
+            }
             if searchQuery.isEmpty {
                 rebuildVisibleNodes(isShowingDependents: isShowingDependents)
             } else {
@@ -100,7 +111,9 @@ import SwiftUI
 
     var sortOrder: TreeSortOrder = AppSettings.shared.sortOrder {
         didSet {
-            guard sortOrder != oldValue else { return }
+            guard sortOrder != oldValue else {
+                return
+            }
             if searchQuery.isEmpty {
                 rebuildVisibleNodes(isShowingDependents: isShowingDependents)
             } else {
@@ -115,7 +128,9 @@ import SwiftUI
 
     var showsSubspecs: Bool {
         didSet {
-            guard showsSubspecs != oldValue else { return }
+            guard showsSubspecs != oldValue else {
+                return
+            }
             buildTree()
         }
     }
@@ -131,7 +146,9 @@ import SwiftUI
     func toggleExpansion(node: TreeNode) {
         visibleNodesTask?.cancel()
         searchDebounceTask?.cancel()
-        guard node.hasRelatedModules(isShowingDependents: isShowingDependents) else { return }
+        guard node.hasRelatedModules(isShowingDependents: isShowingDependents) else {
+            return
+        }
 
         node.isExpanded = !node.isExpanded
 
@@ -151,7 +168,9 @@ import SwiftUI
 
 private extension DependencyTreeModel {
     func checkWhetherReloadIsNeeded(oldLockFile: LockfileLocation?, _ completion: ((_ needsReload: Bool) -> Void)?) {
-        guard let completion else { return }
+        guard let completion else {
+            return
+        }
 
         // If is form bookmark or the old and new path do not match, the data must be reloaded.
         if lockFile != oldLockFile {
@@ -185,20 +204,24 @@ private extension DependencyTreeModel {
     func loadLockfile() {
         let file = lockFile
         Task { @MainActor [weak self] in
-            guard let self else { return }
+            guard let self else {
+                return
+            }
             let result = await Task.detached(priority: .userInitiated) {
                 PodfileLockReader(file: file).readLockfiles()
             }.value
-            if Task.isCancelled { return }
+            if Task.isCancelled {
+                return
+            }
 
-            self.lastLoadedAt = Date()
+            lastLoadedAt = Date()
             if let (fullLockfile, lockfileWithoutSubspecs) = result {
                 self.fullLockfile = fullLockfile
                 self.lockfileWithoutSubspecs = lockfileWithoutSubspecs
-                self.buildTree()
-                self.didFailToLoadLockfile = false
+                buildTree()
+                didFailToLoadLockfile = false
             } else {
-                self.didFailToLoadLockfile = true
+                didFailToLoadLockfile = true
             }
         }
     }
@@ -206,8 +229,9 @@ private extension DependencyTreeModel {
 
 // MARK: - load show data
 
+@MainActor
 private extension DependencyTreeModel {
-    @MainActor func buildTree() {
+    func buildTree() {
         nodes.removeAll()
         podspecCache.removeAll()
         podsByName.removeAll()
@@ -216,7 +240,9 @@ private extension DependencyTreeModel {
         let lockPods = activeLockfile?.pods ?? []
         let showsDependentsSnapshot = isShowingDependents
         treeBuildTask = Task { @MainActor [weak self] in
-            guard let self else { return }
+            guard let self else {
+                return
+            }
             let (nameToPod, topNodes) = await Task.detached(priority: .userInitiated) { () -> ([String: Pod], [TreeNode]) in
                 var nameToPod: [String: Pod] = [:]
                 nameToPod.reserveCapacity(lockPods.count)
@@ -230,14 +256,16 @@ private extension DependencyTreeModel {
                 return (nameToPod, topNodes)
             }.value
 
-            if Task.isCancelled { return }
-            self.podsByName = nameToPod
-            self.nodes = topNodes
-            self.refreshVisibleNodes(isShowingDependents: showsDependentsSnapshot)
+            if Task.isCancelled {
+                return
+            }
+            podsByName = nameToPod
+            nodes = topNodes
+            refreshVisibleNodes(isShowingDependents: showsDependentsSnapshot)
         }
     }
 
-    @MainActor func makeNodes(depth: Int, names: [String]) -> [TreeNode] {
+    func makeNodes(depth: Int, names: [String]) -> [TreeNode] {
         names.compactMap { dependence -> TreeNode? in
             if let pod = podsByName[dependence],
                let node = Optional(TreeNode(depth: depth, pod: pod)) {
@@ -250,25 +278,23 @@ private extension DependencyTreeModel {
     }
 
     @inline(__always)
-    @MainActor func loadChildNodes(for nodes: [TreeNode], isShowingDependents: Bool) {
+    func loadChildNodes(for nodes: [TreeNode], isShowingDependents: Bool) {
         for node in nodes {
             loadChildNodes(for: node, isShowingDependents: isShowingDependents)
         }
     }
 
-    @MainActor func loadChildNodes(for node: TreeNode, isShowingDependents: Bool) {
+    func loadChildNodes(for node: TreeNode, isShowingDependents: Bool) {
         if isShowingDependents {
             if node.dependents == nil {
                 node.dependents = makeNodes(depth: node.depth + 1, names: node.pod.dependents)
             }
-        } else {
-            if node.dependencies == nil {
-                node.dependencies = makeNodes(depth: node.depth + 1, names: node.pod.dependencies)
-            }
+        } else if node.dependencies == nil {
+            node.dependencies = makeNodes(depth: node.depth + 1, names: node.pod.dependencies)
         }
     }
 
-    @MainActor func refreshVisibleNodes(isShowingDependents: Bool, resetsExpansion: Bool = false) {
+    func refreshVisibleNodes(isShowingDependents: Bool, resetsExpansion: Bool = false) {
         if resetsExpansion {
             resetExpandedState(nodes)
         }
@@ -296,7 +322,7 @@ private extension DependencyTreeModel {
         publishVisibleSnapshot()
     }
 
-    @MainActor func filterNodes(_ searchQuery: String) -> [TreeNode] {
+    func filterNodes(_ searchQuery: String) -> [TreeNode] {
         let lowerKey = searchQuery.lowercased()
         var matchedNodes: [TreeNode] = []
         matchedNodes.reserveCapacity(nodes.count)
@@ -327,7 +353,7 @@ private extension DependencyTreeModel {
         return matchedNodes
     }
 
-    @MainActor private func traverse(
+    private func traverse(
         _ nodes: [TreeNode],
         isShowingDependents: Bool,
         sortClosure: TreeSortOrder.SortClosure,
@@ -347,16 +373,20 @@ private extension DependencyTreeModel {
         }
     }
 
-    @MainActor func resetExpandedState(_ nodes: [TreeNode]) {
+    func resetExpandedState(_ nodes: [TreeNode]) {
         var stack: [TreeNode] = nodes
         while let node = stack.popLast() {
             node.isExpanded = false
-            if let next = node.dependencies { stack.append(contentsOf: next) }
-            if let next = node.dependents { stack.append(contentsOf: next) }
+            if let next = node.dependencies {
+                stack.append(contentsOf: next)
+            }
+            if let next = node.dependents {
+                stack.append(contentsOf: next)
+            }
         }
     }
 
-    @MainActor func updateVisibleNodes(for node: TreeNode, isShowingDependents: Bool) {
+    func updateVisibleNodes(for node: TreeNode, isShowingDependents: Bool) {
         guard let index = visibleNodes.firstIndex(where: { $0 === node }) else {
             refreshVisibleNodes(isShowingDependents: isShowingDependents)
             return
@@ -371,19 +401,21 @@ private extension DependencyTreeModel {
         } else {
             let baseDepth = node.depth
             var end = index + 1
-            while end < visibleNodes.count, visibleNodes[end].depth > baseDepth { end += 1 }
+            while end < visibleNodes.count, visibleNodes[end].depth > baseDepth {
+                end += 1
+            }
             if end > index + 1 {
-                visibleNodes.removeSubrange((index + 1)..<end)
+                visibleNodes.removeSubrange((index + 1) ..< end)
             }
         }
         publishVisibleSnapshot()
     }
 
-    @MainActor func publishVisibleSnapshot() {
+    func publishVisibleSnapshot() {
         visibleSnapshot = DependencyTreeSnapshot(nodes: visibleNodes, isShowingDependents: isShowingDependents)
     }
 
-    @MainActor private func appendVisible(
+    private func appendVisible(
         _ nodes: [TreeNode],
         isShowingDependents: Bool,
         sortClosure: TreeSortOrder.SortClosure,
@@ -399,21 +431,24 @@ private extension DependencyTreeModel {
         }
     }
 
-    @MainActor func rebuildVisibleNodes(isShowingDependents: Bool) {
+    func rebuildVisibleNodes(isShowingDependents: Bool) {
         visibleNodesTask?.cancel()
         let roots = nodes
         let sortOrder = sortOrder
         visibleNodesTask = Task { @MainActor [weak self] in
-            guard let self else { return }
+            guard let self else {
+                return
+            }
             let result = await Task.detached(priority: .userInitiated) {
                 Self.buildVisibleNodes(roots: roots, sortOrder: sortOrder, isShowingDependents: isShowingDependents)
             }.value
-            if Task.isCancelled { return }
-            self.visibleNodes = result
-            self.publishVisibleSnapshot()
+            if Task.isCancelled {
+                return
+            }
+            visibleNodes = result
+            publishVisibleSnapshot()
         }
     }
-
 }
 
 private extension DependencyTreeModel {
@@ -432,9 +467,13 @@ private extension DependencyTreeModel {
         var stack: [TreeNode] = Array(sortedRoots.reversed())
         while let node = stack.popLast() {
             result.append(node)
-            guard node.isExpanded else { continue }
+            guard node.isExpanded else {
+                continue
+            }
             let children = (isShowingDependents ? node.dependents : node.dependencies) ?? []
-            guard !children.isEmpty else { continue }
+            guard !children.isEmpty else {
+                continue
+            }
             let sortedChildren = children.sorted { lhs, rhs in
                 compare(lhs, rhs, sortOrder: sortOrder, isShowingDependents: isShowingDependents)
             }

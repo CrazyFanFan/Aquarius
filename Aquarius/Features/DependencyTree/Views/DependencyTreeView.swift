@@ -58,7 +58,7 @@ private extension DependencyTreeView {
                 .frame(minWidth: 380, idealWidth: 470, maxWidth: .infinity)
 
             ModuleInspectorView(treeModel: treeModel, pod: navigation.selection?.pod,
-                            canGoBack: navigation.canGoBack, onGoBack: {
+                                canGoBack: navigation.canGoBack, onGoBack: {
                 navigation.goBack(rows: treeModel.visibleSnapshot.rows,
                                   pods: treeModel.podsByName, useTable: settings.usesTableLayout)
             }) { pod in
@@ -88,7 +88,6 @@ private extension DependencyTreeView {
         .navigationSubtitle("Podfile.lock")
         .frame(minHeight: 400, alignment: .center)
     }
-
 }
 
 struct DependencyTreePane: View {
@@ -209,7 +208,9 @@ private struct DependencyTreeListView: View {
                 }
                 .background(TreeScrollBridge(navigation: navigation, useTable: false, request: navigation.scrollRequest))
                 .onChange(of: navigation.scrollRequest) { _, request in
-                    guard let request, case let .reveal(id, _) = request.destination else { return }
+                    guard let request, case let .reveal(id, _) = request.destination else {
+                        return
+                    }
                     withAnimation(reduceMotion ? nil : .easeInOut(duration: TreeScrollBridge.animationDuration)) {
                         proxy.scrollTo(id)
                     }

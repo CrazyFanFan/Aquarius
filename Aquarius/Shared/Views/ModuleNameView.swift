@@ -7,7 +7,9 @@ struct ModuleNameView: View {
     var body: some View { highlightedName }
 
     private var highlightedName: Text {
-        guard let matchIndices, !matchIndices.isEmpty else { return Text(name) }
+        guard let matchIndices, !matchIndices.isEmpty else {
+            return Text(name)
+        }
 
         var result = Text("")
         var buffer = ""

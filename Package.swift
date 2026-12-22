@@ -1,7 +1,7 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// A small test target for the production serializers and row snapshots; the app remains an Xcode target.
+/// A small test target for the production serializers and row snapshots; the app remains an Xcode target.
 let package = Package(
     name: "AquariusPerformance",
     platforms: [.macOS(.v14)],

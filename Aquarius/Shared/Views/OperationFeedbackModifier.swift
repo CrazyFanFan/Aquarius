@@ -9,9 +9,14 @@ struct OperationFeedbackModifier: ViewModifier {
                 StatusToast(message: Text(notice.message), isError: notice.isError)
                     .padding(.top, 8)
                     .task(id: notice.id) {
-                        do { try await Task.sleep(for: .seconds(notice.isError ? 4 : 2)) }
-                        catch { return }
-                        if feedback.notice?.id == notice.id { feedback.notice = nil }
+                        do {
+                            try await Task.sleep(for: .seconds(notice.isError ? 4 : 2))
+                        } catch {
+                            return
+                        }
+                        if feedback.notice?.id == notice.id {
+                            feedback.notice = nil
+                        }
                     }
             }
         }

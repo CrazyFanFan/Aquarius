@@ -10,7 +10,8 @@ import Foundation
 
 struct LockfileLocation: Hashable {
     static let preview: LockfileLocation = .init(
-        url: Bundle.main.url(forResource: "Podfile", withExtension: "lock")!)
+        url: Bundle.main.url(forResource: "Podfile", withExtension: "lock")!
+    )
 
     var url: URL
 }

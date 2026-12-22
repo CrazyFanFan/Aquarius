@@ -2,7 +2,9 @@ import Foundation
 
 extension String {
     func fuzzyMatch(_ filter: String) -> Set<String.Index>? {
-        if filter.isEmpty { return nil }
+        if filter.isEmpty {
+            return nil
+        }
 
         func match(_ source: Substring, key: Substring) -> Set<String.Index>? {
             var indices: Set<Index> = []
@@ -32,7 +34,9 @@ extension String {
                 indices.insert(index)
                 filterIndex = filter.index(after: filterIndex)
 
-                if filterIndex == filter.endIndex { return indices }
+                if filterIndex == filter.endIndex {
+                    return indices
+                }
 
                 let remainder = filter[filterIndex...]
                 let sourceStart = self.index(after: index)

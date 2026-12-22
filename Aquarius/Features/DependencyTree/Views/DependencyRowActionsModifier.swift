@@ -29,14 +29,14 @@ struct DependencyRowActionsModifier: ViewModifier {
     }
 }
 
+@MainActor
 private extension DependencyRowActionsModifier {
     /// Cell 右键菜单
     /// - Parameter pod: 当前点击的 Pod
     /// - Returns: 菜单Items
-    @MainActor
     @inline(__always)
     func contextMenuItems(for pod: Pod) -> some View {
-        return Group {
+        Group {
             Text("Copy Operations").font(.headline)
 
             ForEach(DependencyCopyAction.allCases) { action in
@@ -60,7 +60,6 @@ private extension DependencyRowActionsModifier {
         }
     }
 
-    @MainActor
     func copy(of pod: Pod, strategy: DependencyTreeModel.CopyStrategy) {
         treeModel.cancelCopy(reportsCancellation: false)
         treeModel.startCopy(of: pod, strategy: strategy)

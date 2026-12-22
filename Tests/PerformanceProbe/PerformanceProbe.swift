@@ -16,9 +16,11 @@ import Foundation
         return Int(statistics.size_in_use)
     }
 
-    static func digest<S: Sequence>(_ bytes: S) -> String where S.Element == UInt8 {
+    static func digest(_ bytes: some Sequence<UInt8>) -> String {
         var value: UInt64 = 14_695_981_039_346_656_037
-        for byte in bytes { value = (value ^ UInt64(byte)) &* 1_099_511_628_211 }
+        for byte in bytes {
+            value = (value ^ UInt64(byte)) &* 1_099_511_628_211
+        }
         return String(value, radix: 16)
     }
 
@@ -26,7 +28,7 @@ import Foundation
         let mode = CommandLine.arguments.dropFirst().first ?? "new"
         let count = Int(CommandLine.arguments.last ?? "") ?? 100_000
         if mode.hasPrefix("snapshot") {
-            let depths = mode == "snapshot-control" ? Array(repeating: 0, count: 32) : [0] + Array(1...16) + Array((1...15).reversed())
+            let depths = mode == "snapshot-control" ? Array(repeating: 0, count: 32) : [0] + Array(1 ... 16) + Array((1 ... 15).reversed())
             let pod = Pod(podValue: "Node")
             let nodes = depths.map { TreeNode(depth: $0, pod: pod) }
             _ = DependencyTreeSnapshot()
@@ -37,14 +39,14 @@ import Foundation
             let bound = nodes.count * MemoryLayout<DependencyTreeRow>.stride * 2
                 + guides * MemoryLayout<DependencyTreeGuide>.stride * 2 + 64 * 1024
             precondition(allocated <= bound)
-            print(String(data: try JSONSerialization.data(withJSONObject: [
+            try print(String(data: JSONSerialization.data(withJSONObject: [
                 "demand": nodes.count + guides, "sizing": nodes.count,
                 "observed": allocated, "bound": bound, "guides": guides
             ]), encoding: .utf8)!)
             return
         }
         let pod = Pod(podValue: "Dependency_" + String(repeating: "x", count: 85))
-        let nodes = (0..<count).map { TreeNode(depth: $0 % 40, pod: pod) }
+        let nodes = (0 ..< count).map { TreeNode(depth: $0 % 40, pod: pod) }
         let lines = nodes.map(VisibleNodesText.Line.init(node:))
         let byteCount = try VisibleNodesText.byteCount(for: lines)
         let board = NSPasteboard.withUniqueName()
@@ -60,7 +62,7 @@ import Foundation
 
         if mode == "old" {
             // Exact serializer and pasteboard call from 6bba95e's Copy All action.
-            let text = nodes.map { (0..<$0.depth).map { _ in "\t" }.joined() + $0.pod.name }.joined(separator: "\n")
+            let text = nodes.map { (0 ..< $0.depth).map { _ in "\t" }.joined() + $0.pod.name }.joined(separator: "\n")
             encoderPeak = peakBytes()
             encoderAllocated = allocatedBytes()
             board.declareTypes([.string], owner: nil)
@@ -84,7 +86,7 @@ import Foundation
             "encoder_peak_delta_bytes": max(0, encoderPeak - beforePeak),
             "encoder_live_allocated_bytes": max(0, encoderAllocated - beforeAllocated)
         ]
-        print(String(data: try JSONSerialization.data(withJSONObject: result, options: [.sortedKeys]), encoding: .utf8)!)
+        try print(String(data: JSONSerialization.data(withJSONObject: result, options: [.sortedKeys]), encoding: .utf8)!)
     }
 
     static func seconds(_ duration: Duration) -> Double {

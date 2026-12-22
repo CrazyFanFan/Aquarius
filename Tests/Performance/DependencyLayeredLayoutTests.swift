@@ -11,7 +11,7 @@ final class DependencyLayeredLayoutTests: XCTestCase, @unchecked Sendable {
         let layout = try DependencyLayeredLayout.make(for: value)
         XCTAssertEqual(layout.bands.map(\.role), [.start, .layer(1), .layer(2), .target])
         XCTAssertEqual(layout.bands.map(\.count), [1, 2, 1, 1])
-        let a = value.index(named: "A")!, b = value.index(named: "B")!, c = value.index(named: "C")!
+        let a = try XCTUnwrap(value.index(named: "A")), b = try XCTUnwrap(value.index(named: "B")), c = try XCTUnwrap(value.index(named: "C"))
         XCTAssertEqual(layout.centers[a].x, layout.centers[b].x)
         XCTAssertLessThan(layout.centers[b].x, layout.centers[c].x)
         XCTAssertLessThan(layout.centers[c].x, layout.centers[value.endIndex].x)
@@ -19,7 +19,7 @@ final class DependencyLayeredLayoutTests: XCTestCase, @unchecked Sendable {
     }
 
     func testWideLayer_folds94ModulesIntoFourColumnsWithoutOverlap() throws {
-        let edges = (0..<94).flatMap { [("Root", "N\($0)"), ("N\($0)", "End")] }
+        let edges = (0 ..< 94).flatMap { [("Root", "N\($0)"), ("N\($0)", "End")] }
         let value = try graph(edges)
         let layout = try DependencyLayeredLayout.make(for: value)
         let nodes = value.nodes.indices.filter { value.nodes[$0].name.hasPrefix("N") }
@@ -31,7 +31,9 @@ final class DependencyLayeredLayoutTests: XCTestCase, @unchecked Sendable {
         let bounds = CGRect(origin: .zero, size: layout.size)
         for a in layout.centers.indices {
             XCTAssertTrue(bounds.contains(layout.frame(at: a)))
-            for b in 0..<a { XCTAssertFalse(layout.frame(at: a).intersects(layout.frame(at: b))) }
+            for b in 0 ..< a {
+                XCTAssertFalse(layout.frame(at: a).intersects(layout.frame(at: b)))
+            }
         }
     }
 
@@ -48,7 +50,7 @@ final class DependencyLayeredLayoutTests: XCTestCase, @unchecked Sendable {
     }
 
     func testOrdering_isDeterministicAcrossReversedInputEdges() throws {
-        let edges = (0..<60).flatMap { [("Root", "N\($0)"), ("N\($0)", "Hub\($0 % 3)")] } + (0..<3).map { ("Hub\($0)", "End") }
+        let edges = (0 ..< 60).flatMap { [("Root", "N\($0)"), ("N\($0)", "Hub\($0 % 3)")] } + (0 ..< 3).map { ("Hub\($0)", "End") }
         let first = try DependencyLayeredLayout.make(for: graph(edges))
         let second = try DependencyLayeredLayout.make(for: graph(Array(edges.reversed())))
         XCTAssertEqual(first.centers, second.centers)
@@ -66,11 +68,11 @@ final class DependencyLayeredLayoutTests: XCTestCase, @unchecked Sendable {
     }
 
     func testDeepChain_usesIterativeTraversalAndLinearStorage() throws {
-        let value = try graph((0..<5_000).map { ("N\($0)", "N\($0 + 1)") }, start: "N0", end: "N5000")
+        let value = try graph((0 ..< 5000).map { ("N\($0)", "N\($0 + 1)") }, start: "N0", end: "N5000")
         let layout = try DependencyLayeredLayout.make(for: value)
-        XCTAssertEqual(layout.centers.count, 5_001)
-        XCTAssertEqual(layout.bands.count, 5_001)
-        XCTAssertEqual(layout.bands.map(\.count).reduce(0, +), 5_001)
+        XCTAssertEqual(layout.centers.count, 5001)
+        XCTAssertEqual(layout.bands.count, 5001)
+        XCTAssertEqual(layout.bands.map(\.count).reduce(0, +), 5001)
         XCTAssertLessThan(layout.centers[value.startIndex].x, layout.centers[value.endIndex].x)
     }
 
