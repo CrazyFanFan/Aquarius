@@ -1,20 +1,30 @@
 import SwiftUI
 
+enum DependencyGraphPresentation { case network, layered, matrix }
+
 struct DependencyGraphView: View {
     let graph: DependencyGraphSnapshot
     let feedback: OperationFeedback
+    let presentation: DependencyGraphPresentation
+    let matrixOrder: DependencyMatrixLayout.Order
     @State private var layout: DependencyGraphLayout?
+    @State private var layeredLayout: DependencyGraphLayout?
     @State private var selectedIndex: Int
     @State private var searchQuery = ""
     @State private var matches: [Int] = []
     @State private var scale = 1.0
     @State private var viewportRequest: DependencyGraphViewportRequest?
     @State private var showsInspector = false
+    @State private var matrix: DependencyMatrixLayout
 
-    init(graph: DependencyGraphSnapshot, feedback: OperationFeedback) {
+    init(graph: DependencyGraphSnapshot, feedback: OperationFeedback, presentation: DependencyGraphPresentation = .network,
+         matrixOrder: DependencyMatrixLayout.Order = .references) {
         self.graph = graph
         self.feedback = feedback
+        self.presentation = presentation
+        self.matrixOrder = matrixOrder
         _selectedIndex = State(initialValue: graph.mostReferencedIndex)
+        _matrix = State(initialValue: DependencyMatrixLayout(graph: graph, order: matrixOrder))
     }
 
     var body: some View {
@@ -43,7 +53,12 @@ struct DependencyGraphView: View {
             Divider()
             GeometryReader { geometry in
                 HStack(spacing: 0) {
-                    if let layout {
+                    if presentation == .matrix {
+                        DependencyMatrixCanvas(graph: graph, layout: matrix, selectedIndex: selectedIndex,
+                                               request: viewportRequest, onSelect: { selectedIndex = $0 },
+                                               onScale: { scale = $0 }, onCopy: feedback.copy)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else if let layout = presentation == .layered ? layeredLayout : layout {
                         DependencyGraphCanvas(graph: graph, layout: layout, selectedIndex: selectedIndex,
                                               request: viewportRequest, onSelect: { selectedIndex = $0 },
                                               onScale: { scale = $0 }, onCopy: feedback.copy)
@@ -59,6 +74,17 @@ struct DependencyGraphView: View {
                             .frame(width: 260)
                     }
                 }
+            }
+            if presentation == .matrix {
+                HStack(spacing: 12) {
+                    Label("Direct Dependency", systemImage: "square.fill").foregroundStyle(.tint)
+                    if !graph.cycleGroups.isEmpty {
+                        Label("Within a Cycle", systemImage: "square.fill").foregroundStyle(.orange)
+                    }
+                    Spacer(minLength: 0)
+                    Text("Rows Reference Columns").foregroundStyle(.secondary)
+                }
+                .font(.caption).padding(.horizontal, 10).padding(.vertical, 6)
             }
             Divider()
             HStack(spacing: 10) {
@@ -80,13 +106,24 @@ struct DependencyGraphView: View {
             matches = graph.matchingNodes(query)
             if matches.count == 1 { focus(matches[0]) }
         }
+        .onChange(of: presentation) { _, value in
+            viewportRequest = .init(action: value == .network ? .focus(selectedIndex) : .fit)
+        }
+        .onChange(of: matrixOrder) { _, order in
+            matrix = DependencyMatrixLayout(graph: graph, order: order)
+            viewportRequest = .init(action: .fit)
+        }
         .task(id: graph.id) {
-            let worker = Task.detached(priority: .userInitiated) { try DependencyGraphLayout.make(for: graph) }
+            if presentation != .network { viewportRequest = .init(action: .fit) }
+            let worker = Task.detached(priority: .userInitiated) {
+                (network: try DependencyGraphLayout.make(for: graph), layered: try DependencyLayeredLayout.make(for: graph))
+            }
             do {
                 let result = try await withTaskCancellationHandler { try await worker.value } onCancel: { worker.cancel() }
                 guard !Task.isCancelled else { return }
-                layout = result
-                viewportRequest = .init(action: .focus(selectedIndex))
+                layout = result.network
+                layeredLayout = result.layered
+                if presentation == .network { viewportRequest = .init(action: .focus(selectedIndex)) }
             } catch { }
         }
     }

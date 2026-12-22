@@ -2,9 +2,25 @@ import Foundation
 
 /// A deterministic layout computed once in a cancellable background task.
 struct DependencyGraphLayout: Sendable {
+    struct Band: Equatable, Sendable {
+        enum Role: Equatable, Sendable { case start, layer(Int), other, target }
+        let role: Role
+        let count: Int
+        let x: CGFloat
+        let width: CGFloat
+    }
+
     static let nodeSize = CGSize(width: 184, height: 40)
+    let id = UUID()
     let centers: [CGPoint]
     let size: CGSize
+    let bands: [Band]
+
+    init(centers: [CGPoint], size: CGSize, bands: [Band] = []) {
+        self.centers = centers
+        self.size = size
+        self.bands = bands
+    }
 
     func frame(at index: Int) -> CGRect {
         CGRect(x: centers[index].x - Self.nodeSize.width / 2,

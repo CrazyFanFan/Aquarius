@@ -14,7 +14,8 @@ struct DependencyPathsView: View {
 
     @State private var model: DependencyPathsModel
     @State private var pathSearchQuery = ""
-    @State private var displayMode = DependencyRelationDisplayMode.graph
+    @State private var displayMode = DependencyRelationDisplayMode.network
+    @State private var matrixOrder = DependencyMatrixLayout.Order.references
     @State private var filteredResult: DependencyPathFilterResult?
 
     init(pod: Pod, model: DependencyPathsModel) {
@@ -39,35 +40,25 @@ struct DependencyPathsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .modifier(ModuleSearchModifier(query: $model.searchQuery))
         .toolbar {
-            ToolbarItem(placement: .automatic) {
-                Toggle(isOn: $model.showsRelatedModulesOnly) {
-                    Label("Related Only", systemImage: "link")
-                }
-                .toggleStyle(.button)
-                .labelStyle(.titleAndIcon)
-                .fixedSize()
-                .help("Show Related Nodes Only")
-                .accessibilityLabel("Show Related Nodes Only")
-            }
             ToolbarItem(placement: .primaryAction) {
-                if displayMode == .graph {
+                if displayMode != .paths {
                     CopyToolbarButton(title: "Relations", help: "Copy Graph Relationships") {
                         if let graph = model.graphSnapshot { feedback.copy(graph.relationshipText()) }
                     }.disabled(model.graphSnapshot == nil)
                 } else {
-                    CopyToolbarButton(title: "All", help: "Copy Loaded Shortest Paths") {
+                    CopyToolbarButton(title: "Paths", help: "Copy Loaded Shortest Paths") {
                         feedback.copy(model.paths.map { $0.joined(separator: "\n") }.joined(separator: "\n- - - - - -\n"))
                     }.disabled(model.paths.isEmpty)
                 }
             }
             ToolbarItem(placement: .primaryAction) {
-                CopyToolbarButton(title: displayMode == .graph ? "Modules" : "Unique", help: "Copy Unique Module Names") {
-                    if displayMode == .graph, let graph = model.graphSnapshot {
+                CopyToolbarButton(title: "Modules", help: displayMode != .paths ? "Copy Unique Module Names" : "Copy Module Names from Loaded Paths") {
+                    if displayMode != .paths, let graph = model.graphSnapshot {
                         feedback.copy(graph.moduleNamesText())
                     } else {
                         feedback.copy(model.paths.reduce(into: Set<String>()) { $0.formUnion($1) }.sorted().joined(separator: "\n"))
                     }
-                }.disabled(displayMode == .graph ? model.graphSnapshot == nil : model.paths.isEmpty)
+                }.disabled(displayMode != .paths ? model.graphSnapshot == nil : model.paths.isEmpty)
             }
         }
         .modifier(OperationFeedbackModifier(feedback: feedback))
@@ -107,7 +98,24 @@ struct DependencyPathsView: View {
 
 private extension DependencyPathsView {
     var sidebar: some View {
-        sidebarContent
+        VStack(spacing: 0) {
+            HStack {
+                Toggle(isOn: $model.showsRelatedModulesOnly) {
+                    Label("Related Only", systemImage: "link")
+                }
+                .toggleStyle(.button)
+                .labelStyle(.titleAndIcon)
+                .controlSize(.small)
+                .help("Show Related Nodes Only")
+                .accessibilityLabel("Show Related Nodes Only")
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            Divider()
+            sidebarContent
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
         .frame(minWidth: 240, idealWidth: 280, maxWidth: 360)
         .frame(maxHeight: .infinity)
     }
@@ -152,10 +160,24 @@ private extension DependencyPathsView {
                         summaryView(summary)
                     }
 
-                    Picker("Relation View", selection: $displayMode) {
-                        Text("Dependency Graph").tag(DependencyRelationDisplayMode.graph)
-                        Text("Shortest Paths").tag(DependencyRelationDisplayMode.paths)
-                    }.pickerStyle(.segmented)
+                    HStack(spacing: 10) {
+                        Picker("Relation View", selection: $displayMode) {
+                            Text("Layered").tag(DependencyRelationDisplayMode.layered)
+                            Text("Network").tag(DependencyRelationDisplayMode.network)
+                            Text("Matrix").tag(DependencyRelationDisplayMode.matrix)
+                            Text("Shortest Paths").tag(DependencyRelationDisplayMode.paths)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .frame(minWidth: 260)
+                        if displayMode == .matrix {
+                            Picker("Matrix Order", selection: $matrixOrder) {
+                                Text("Most Referenced First").tag(DependencyMatrixLayout.Order.references)
+                                Text("Module Name").tag(DependencyMatrixLayout.Order.name)
+                            }.labelsHidden().frame(width: 170)
+                        }
+                    }
+                    .controlSize(.small)
 
                     if displayMode == .paths {
                         NativeSearchField(text: $pathSearchQuery, prompt: "Search Paths")
@@ -236,8 +258,10 @@ private extension DependencyPathsView {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if model.isLoadingRelation {
             ProgressView("Loading").frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if displayMode == .graph, let graph = model.graphSnapshot {
-            DependencyGraphView(graph: graph, feedback: feedback).id(graph.id)
+        } else if displayMode != .paths, let graph = model.graphSnapshot {
+            DependencyGraphView(graph: graph, feedback: feedback,
+                                presentation: displayMode == .matrix ? .matrix : displayMode == .layered ? .layered : .network,
+                                matrixOrder: matrixOrder).id(graph.id)
         } else if model.isLoadingPaths, model.paths.isEmpty {
             ProgressView("Loading")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -318,7 +342,7 @@ private struct DependencyPathFilterResult {
     let indices: [Int]
 }
 
-private enum DependencyRelationDisplayMode: Hashable { case graph, paths }
+private enum DependencyRelationDisplayMode: Hashable { case network, layered, matrix, paths }
 
 private struct DependencyPathCandidateRow: View {
     let node: (pod: Pod, indices: Set<String.Index>?)

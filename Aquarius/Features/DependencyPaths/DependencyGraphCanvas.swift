@@ -23,7 +23,7 @@ struct DependencyGraphCanvas: NSViewRepresentable {
         scroll.autohidesScrollers = true
         scroll.borderType = .noBorder
         scroll.allowsMagnification = true
-        scroll.minMagnification = 0.12
+        scroll.minMagnification = layout.bands.isEmpty ? 0.12 : 0.02
         scroll.maxMagnification = 2.5
         scroll.backgroundColor = .textBackgroundColor
         scroll.documentView = GraphDocumentView()
@@ -35,6 +35,7 @@ struct DependencyGraphCanvas: NSViewRepresentable {
         document.onSelect = onSelect
         document.onCopy = onCopy
         scroll.onScale = onScale
+        scroll.minMagnification = layout.bands.isEmpty ? 0.12 : 0.02
         document.update(graph: graph, layout: layout, selectedIndex: selectedIndex)
         if let request, scroll.lastRequestID != request.id {
             scroll.lastRequestID = request.id
@@ -53,12 +54,27 @@ struct DependencyGraphCanvas: NSViewRepresentable {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        contentView = GraphClipView()
+        clipsToBounds = true
+        configureClipView()
     }
 
     required init?(coder: NSCoder) {
         super.init(coder: coder)
+        clipsToBounds = true
+        configureClipView()
+    }
+
+    private func configureClipView() {
         contentView = GraphClipView()
+        contentView.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(self, selector: #selector(viewportChanged(_:)),
+            name: NSView.boundsDidChangeNotification, object: contentView)
+    }
+
+    @objc private func viewportChanged(_ notification: Notification) {
+        if let document = documentView as? GraphDocumentView, document.hasPinnedLayerHeaders {
+            document.needsDisplay = true
+        }
     }
 
     override func magnify(with event: NSEvent) {
@@ -122,6 +138,7 @@ struct DependencyGraphCanvas: NSViewRepresentable {
     var onCopy: ((String) -> Void)?
     private var graph: DependencyGraphSnapshot?
     private var layout: DependencyGraphLayout?
+    var hasPinnedLayerHeaders: Bool { !(layout?.bands.isEmpty ?? true) }
     private var selectedIndex = 0
     private var hoverIndex: Int?
     private var neighbors = Set<Int>()
@@ -139,7 +156,7 @@ struct DependencyGraphCanvas: NSViewRepresentable {
     private let selectedFont = NSFont.systemFont(ofSize: 13, weight: .semibold)
 
     func update(graph: DependencyGraphSnapshot, layout: DependencyGraphLayout, selectedIndex: Int) {
-        if self.graph !== graph {
+        if self.graph !== graph || self.layout?.id != layout.id {
             self.graph = graph
             self.layout = layout
             hoverIndex = nil
@@ -168,6 +185,12 @@ struct DependencyGraphCanvas: NSViewRepresentable {
         dirtyRect.fill()
         let focus = hoverIndex ?? selectedIndex
         let scale = enclosingScrollView?.magnification ?? 1
+        for band in layout.bands {
+            let rect = CGRect(x: band.x, y: 12, width: band.width, height: layout.size.height - 24)
+            guard rect.intersects(dirtyRect) else { continue }
+            NSColor.controlBackgroundColor.withAlphaComponent(0.5).setFill()
+            NSBezierPath(roundedRect: rect, xRadius: 8, yRadius: 8).fill()
+        }
         NSColor.secondaryLabelColor.withAlphaComponent(0.09).setStroke()
         backgroundEdges.lineWidth = 0.7
         backgroundEdges.stroke()
@@ -200,7 +223,7 @@ struct DependencyGraphCanvas: NSViewRepresentable {
             guard rect.insetBy(dx: -8, dy: -8).intersects(dirtyRect) else { continue }
             let active = index == focus, selected = index == selectedIndex
             let tint: NSColor = graph.cycleGroupByNode[index] == nil ? .controlAccentColor : .systemOrange
-            if scale < 0.6 && !active && !selected {
+            if layout.bands.isEmpty && scale < 0.6 && !active && !selected {
                 let diameter = max(8, 5 / scale)
                 let dot = NSBezierPath(ovalIn: CGRect(x: rect.midX - diameter / 2, y: rect.midY - diameter / 2, width: diameter, height: diameter))
                 (neighbors.contains(index) ? tint.withAlphaComponent(0.75) : NSColor.tertiaryLabelColor).setFill()
@@ -213,9 +236,31 @@ struct DependencyGraphCanvas: NSViewRepresentable {
             (active || selected ? tint : NSColor.separatorColor).setStroke()
             card.lineWidth = active || selected ? 1.8 : 0.8
             card.stroke()
-            labels[index].draw(in: rect.insetBy(dx: 9, dy: 10), withAttributes: [
-                .font: active || selected ? selectedFont : labelFont,
-                .foregroundColor: active || selected ? tint : NSColor.labelColor,
+            if layout.bands.isEmpty || scale >= 0.45 || active || selected {
+                labels[index].draw(in: rect.insetBy(dx: 9, dy: 10), withAttributes: [
+                    .font: active || selected ? selectedFont : labelFont,
+                    .foregroundColor: active || selected ? tint : NSColor.labelColor,
+                    .paragraphStyle: style
+                ])
+            }
+        }
+        let visible = enclosingScrollView?.documentVisibleRect ?? bounds
+        for band in layout.bands {
+            let header = CGRect(x: band.x, y: max(16, visible.minY + 6 / scale),
+                                width: band.width, height: 24 / scale)
+            guard header.intersects(dirtyRect) else { continue }
+            let title: String
+            switch band.role {
+            case .start: title = String(localized: "Start")
+            case .target: title = String(localized: "Target")
+            case .other: title = String(localized: "Other Modules")
+            case .layer(let depth): title = String(localized: "Layer \(depth): \(band.count) modules")
+            }
+            NSColor.textBackgroundColor.withAlphaComponent(0.95).setFill()
+            header.fill()
+            (title as NSString).draw(in: header.insetBy(dx: 6, dy: 3 / scale), withAttributes: [
+                .font: NSFont.systemFont(ofSize: 11 / scale, weight: .medium),
+                .foregroundColor: NSColor.secondaryLabelColor,
                 .paragraphStyle: style
             ])
         }
@@ -235,6 +280,20 @@ struct DependencyGraphCanvas: NSViewRepresentable {
                 path.curve(to: CGPoint(x: from.x + 48, y: from.y - 22),
                            controlPoint1: CGPoint(x: from.x + 150, y: from.y - 90),
                            controlPoint2: CGPoint(x: from.x + 100, y: from.y - 100))
+            } else if !layout.bands.isEmpty {
+                let sameColumn = abs(to.x - from.x) < 1
+                let direction: CGFloat = sameColumn || to.x > from.x ? 1 : -1
+                let start = CGPoint(x: from.x + direction * 92, y: from.y)
+                let end = CGPoint(x: to.x + (sameColumn ? 95 : -direction * 95), y: to.y)
+                let offset = sameColumn ? CGFloat(32) : max(24, abs(end.x - start.x) * 0.4)
+                path.move(to: start)
+                path.curve(to: end, controlPoint1: CGPoint(x: start.x + direction * offset, y: start.y),
+                           controlPoint2: CGPoint(x: end.x + (sameColumn ? offset : -direction * offset), y: end.y))
+                let angle: CGFloat = sameColumn || direction < 0 ? .pi : 0
+                arrow.move(to: end)
+                arrow.line(to: CGPoint(x: end.x - 6 * cos(angle - 0.45), y: end.y - 6 * sin(angle - 0.45)))
+                arrow.line(to: CGPoint(x: end.x - 6 * cos(angle + 0.45), y: end.y - 6 * sin(angle + 0.45)))
+                arrow.close()
             } else {
                 let dx = to.x - from.x, dy = to.y - from.y, size = DependencyGraphLayout.nodeSize
                 let fromScale = min(abs(dx) > 0.01 ? (size.width / 2) / abs(dx) : 1000,

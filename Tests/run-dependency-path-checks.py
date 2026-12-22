@@ -12,7 +12,7 @@ product = derived_data / 'Build/Products/Debug'
 executable = derived_data / 'dependency-paths-model-probe'
 
 subprocess.run(['swift', 'test', '--filter',
-                'DependencyGraphTests|DependencyPathSearchTests|TreePresentationTests|VisibleNodesTextTests|VisibleNodesCopierTests'],
+                'DependencyLayeredLayoutTests|DependencyMatrixTests|DependencyGraphTests|DependencyPathSearchTests|TreePresentationTests|VisibleNodesTextTests|VisibleNodesCopierTests'],
                cwd=root, check=True)
 subprocess.run(['xcrun', 'swiftc', '-parse-as-library', '-swift-version', '6', '-I', str(product),
                 '-I', str(derived_data / 'SourcePackages/checkouts/Yams/Sources/CYaml/include'),
@@ -25,12 +25,16 @@ subprocess.run([str(executable), 'all', *fixture_args], cwd=root, check=True)
 if env_file:
     # Scope metadata belongs to the test skill; use its positions only to bind resource evidence.
     items = json.loads((env_file.parent / '.lifecycle/allocation.json').read_text())['items']
+    allocation_ids = []
     for item in items:
-        if item['file'].endswith(('DependencyPathsView.swift', 'DependencyGraphView.swift')):
+        if item['file'] == 'Package.swift':
             print('UT_ALLOCATION ' + json.dumps({
                 'id': item['id'], 'status': 'not_applicable',
                 'source': f"{item['file']}:{item['line']}",
-                'reason': 'SwiftUI body composition is excluded from algorithm tests; native canvas events and graph storage are tested separately.'
+                'reason': 'SwiftPM source and exclusion declarations do not allocate production graph data.'
             }), flush=True)
         else:
-            subprocess.run([str(executable), item['id'], *fixture_args], cwd=root, check=True)
+            allocation_ids.append(item['id'])
+    if allocation_ids:
+        subprocess.run([str(executable), 'layout-allocation-batch', str(fixture) if fixture else '-', *allocation_ids],
+                       cwd=root, check=True)

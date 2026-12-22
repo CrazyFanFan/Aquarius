@@ -16,6 +16,7 @@ let package = Package(
                 "Models/PodfileLock.swift", "Models/SpecRepository.swift",
                 "Features/DependencyPaths/DependencyGraphView.swift",
                 "Features/DependencyPaths/DependencyGraphCanvas.swift",
+                "Features/DependencyPaths/DependencyMatrixCanvas.swift",
                 "Features/DependencyPaths/DependencyPathsModel.swift",
                 "Features/DependencyPaths/DependencyPathsView.swift",
                 "Features/DependencyPaths/DependencyPathsWindowView.swift",
@@ -36,6 +37,8 @@ let package = Package(
                 "Features/DependencyPaths/DependencyPathSearch.swift",
                 "Features/DependencyPaths/DependencyGraphSnapshot.swift",
                 "Features/DependencyPaths/DependencyGraphLayout.swift",
+                "Features/DependencyPaths/DependencyLayeredLayout.swift",
+                "Features/DependencyPaths/DependencyMatrixLayout.swift",
                 "Infrastructure/Clipboard/Pasteboard.swift", "Infrastructure/Clipboard/VisibleNodesText.swift",
                 "Infrastructure/Clipboard/VisibleNodesCopier.swift"
             ]
