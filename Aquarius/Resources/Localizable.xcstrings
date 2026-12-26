@@ -2743,6 +2743,17 @@
     "Select" : {
 
     },
+    "Select Podfile.lock Again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新选择 Podfile.lock"
+          }
+        }
+      }
+    },
     "Select a Module" : {
       "localizations" : {
         "en" : {
@@ -2809,6 +2820,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择本地 Podspec"
+          }
+        }
+      }
+    },
+    "Select the Podfile.lock again to restore file access. If it was moved, select its new location." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请重新选择 Podfile.lock 以恢复访问权限；如果文件已移动，请选择新位置。"
           }
         }
       }
@@ -3483,6 +3505,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法打开文件"
+          }
+        }
+      }
+    },
+    "Unable to Open Saved File" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开已保存的文件"
           }
         }
       }

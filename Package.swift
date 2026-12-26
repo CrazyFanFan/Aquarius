@@ -29,7 +29,9 @@ let package = Package(
                 "Features/DependencyTree/Model/DependencyTreeStore.swift",
                 "Features/DependencyTree/Model/DependencyCopyAction.swift",
                 "Features/DependencyTree/Model/TreeDisplayOptions.swift",
-                "Infrastructure/FileAccess", "Infrastructure/Export", "Infrastructure/Preferences"
+                "Infrastructure/FileAccess/FileAccess.swift", "Infrastructure/FileAccess/FileReadAccess.swift",
+                "Infrastructure/FileAccess/FileSystemPaths.swift",
+                "Infrastructure/Export", "Infrastructure/Preferences"
             ],
             sources: [
                 "Models/Pod.swift", "Features/DependencyTree/Model/TreeNode.swift",
@@ -40,7 +42,8 @@ let package = Package(
                 "Features/DependencyPaths/DependencyLayeredLayout.swift",
                 "Features/DependencyPaths/DependencyMatrixLayout.swift",
                 "Infrastructure/Clipboard/Pasteboard.swift", "Infrastructure/Clipboard/VisibleNodesText.swift",
-                "Infrastructure/Clipboard/VisibleNodesCopier.swift"
+                "Infrastructure/Clipboard/VisibleNodesCopier.swift",
+                "Infrastructure/FileAccess/SecurityScopedBookmarks.swift"
             ]
         ),
         .testTarget(name: "AquariusPerformanceTests", dependencies: ["AquariusPerformance"], path: "Tests/Performance"),

@@ -56,14 +56,23 @@ private extension LockfileDropModifier {
             return
         }
 
+        guard let bookmark = SecurityScopedBookmarks.bookmark(for: url) else {
+            errorMessage = String(localized: "Aquarius could not get permission to access this file.")
+            return
+        }
+
         withAnimation {
             if let existingItem = bookmarks.first(where: { $0.url?.absoluteString == url.absoluteString }) {
+                let previous = existingItem.bookmark
+                existingItem.bookmark = bookmark
+                do {
+                    try modelContext.save()
+                } catch {
+                    existingItem.bookmark = previous
+                    errorMessage = String(localized: "Unable to Save File Access")
+                    return
+                }
                 session.selection = existingItem
-                return
-            }
-
-            guard let bookmark = SecurityScopedBookmarks.bookmark(for: url) else {
-                errorMessage = String(localized: "Aquarius could not get permission to access this file.")
                 return
             }
 

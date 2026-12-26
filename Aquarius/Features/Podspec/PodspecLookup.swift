@@ -116,7 +116,7 @@ enum PodspecLookup {
             var urls: [URL] = []
             var updated = bookmarks
             for (key, data) in bookmarks.sorted(by: { $0.key.absoluteString < $1.key.absoluteString }) {
-                guard let resolved = SecurityScopedBookmarks.resolve(data) else {
+                guard let resolved = SecurityScopedBookmarks.resolve(data, refreshingStaleBookmark: true) else {
                     continue
                 }
                 urls.append(resolved.url)
@@ -144,7 +144,7 @@ enum PodspecLookup {
         scopes += customScopes
         var selectedFile: URL?
         if let data = settings.podspecFileBookmarks[context.projectURL]?[context.selectionKey],
-           let resolved = SecurityScopedBookmarks.resolve(data) {
+           let resolved = SecurityScopedBookmarks.resolve(data, refreshingStaleBookmark: true) {
             selectedFile = resolved.url
             scopes.append(resolved.url)
             if let refreshed = resolved.refreshedBookmark {
