@@ -2,28 +2,47 @@ name: Swift
 
 on:
   push:
-    branches: [ main  ]
+    branches: [main, develop]
   pull_request:
-    branches: [ main ]
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: swift-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
-    name: Xcode ${{ matrix.xcode }} on ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: ['macos-15']
-        xcode: ['16.0', '16.2']
-    runs-on: ${{ matrix.os }}
+    name: Release build and regression tests
+    runs-on: macos-26
     steps:
-    - uses: actions/checkout@v2
-      with:
-        xcode-version: ${{ matrix.xcode }}
+      - uses: actions/checkout@v4
 
-    - name: Set default Xcode ${{ matrix.xcode }}
-      run: |
-        ls /Applications/X*
-        XCODE_ROOT=/Applications/Xcode_${{ matrix.xcode }}.app
-        sudo xcode-select -s $XCODE_ROOT
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
 
-    - name: Build
-      run: xcrun xcodebuild -scheme Aquarius -configuration Debug clean build
+      - name: Check Xcode version
+        run: |
+          xcodebuild -version
+          python3 - <<'PY'
+          import re
+          import subprocess
+          version = subprocess.check_output(["xcodebuild", "-version"], text=True)
+          match = re.search(r"Xcode (\d+)\.(\d+)", version)
+          if match is None or tuple(map(int, match.groups())) < (26, 3):
+              raise SystemExit("Aquarius requires Xcode 26.3 or later")
+          PY
+
+      - name: Run regression tests
+        run: swift test --filter AquariusPerformanceTests
+
+      - name: Build universal Release app
+        run: |
+          xcodebuild -project Aquarius.xcodeproj -scheme Aquarius \
+            -configuration Release -destination 'generic/platform=macOS' \
+            -disableAutomaticPackageResolution \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- \
+            DEVELOPMENT_TEAM= ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO build

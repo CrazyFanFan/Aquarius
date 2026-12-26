@@ -2,7 +2,7 @@
 
 [![Swift](https://github.com/CrazyFanFan/Aquarius/actions/workflows/xcodebuild.yml/badge.svg?branch=main)](https://github.com/CrazyFanFan/Aquarius/actions/workflows/xcodebuild.yml)
 
-[中文版](https://github.com/CrazyFanFan/Aquarius/blob/master/README_CN.md)
+[中文版](./README_CN.md)
 A tool to obtain dependencies by analyzing "Podfile.lock"
 
 ## Machine Translation
@@ -11,7 +11,7 @@ A tool to obtain dependencies by analyzing "Podfile.lock"
 >
 > :warning: **The English in the readme and software is the result of machine translation. Please correct any errors**
 
-**[ChangeLog](./ChangeLog/change_log.md)**
+**[ChangeLog](#changelog)**
 
 ## Environment
 
@@ -39,6 +39,18 @@ open Aquarius.xcodeproj
 Crazy凡, [ccrazyfan@gmail.com](mailto:ccrazyfan@gmail.com)
 
 ## ChangeLog
+
+### 3.3.0-rc.3 — Unreleased
+
+- Refine dependency tree disclosure, version and count badges, copy controls, and operation feedback.
+- Add a module inspector with dependency navigation and history.
+- Open Podspec and dependency paths in separate windows, with improved search, localization, source diagnostics, and custom Podspec search locations.
+- Add network, layered, and matrix views with zooming, panning, focus, and copy actions.
+- Improve tree updates, search, copy memory use, and path cancellation.
+- Fix repeated stale bookmark refresh failures and add explicit recovery for inaccessible saved files.
+- Increase the build number to 17 and align CI with the required Xcode version.
+
+See the [release notes](./Docs/Releases/v3.3.0-rc.3.md) for installation limits and validation details.
 
 ### [2026-06-20]
 
@@ -88,7 +100,7 @@ Crazy凡, [ccrazyfan@gmail.com](mailto:ccrazyfan@gmail.com)
 
 ## License
 
-Aquarius is released under the MIT license. See [LICENSE](https://github.com/CrazyFanFan/Aquarius/blob/master/LICENSE) for details.
+Aquarius is released under the MIT license. See [LICENSE](./LICENSE) for details.
 
 **Additional Terms**:
 - **The software may not be used for commercial purposes**. Commercial purposes include, but are not limited to, selling copies of the software, using the software to deliver services for a fee, or including the software in products or services intended for sale.

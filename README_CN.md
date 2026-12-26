@@ -2,7 +2,7 @@
 
 [![Swift](https://github.com/CrazyFanFan/Aquarius/actions/workflows/xcodebuild.yml/badge.svg?branch=main)](https://github.com/CrazyFanFan/Aquarius/actions/workflows/xcodebuild.yml)
 
-[English](https://github.com/CrazyFanFan/Aquarius/blob/master/README.md)
+[English](./README.md)
 
 一个通过分析"Podfile.lock"获取各个库之间的依赖关系的工具。
 
@@ -14,8 +14,10 @@
 
 - “依赖树”分析；
 - “反向依赖树”分析；
-- 搜索
-- 复制
+- 模块详情与跳转历史；
+- Podspec 预览、搜索和自定义查找目录；
+- 依赖路径、网络图、分层图和依赖矩阵；
+- 搜索与复制。
 
 ## 环境
 
@@ -39,6 +41,18 @@ open Aquarius.xcodeproj
 ```
 
 ## 修改日志
+
+### 3.3.0-rc.3 — 待发布
+
+- 整理依赖树展开交互、版本与数量标签、复制按钮和操作反馈。
+- 增加模块详情栏，支持依赖跳转和返回之前的位置。
+- 将 Podspec 和依赖路径放入独立窗口，完善搜索、本地化、来源提示和自定义 Podspec 查找目录。
+- 增加网络图、分层图和依赖矩阵，支持缩放、平移、聚焦和复制。
+- 优化树列表更新、搜索与复制内存使用，改进路径计算和取消处理。
+- 修复旧文件书签反复刷新失败，增加无法访问的历史文件恢复入口。
+- 构建号提升到 17，CI 与项目要求的 Xcode 版本对齐。
+
+安装限制及验证信息见[发布说明](./Docs/Releases/v3.3.0-rc.3.md)。
 
 ### [2026-06-20]
 
@@ -93,7 +107,7 @@ Crazy凡, [ccrazyfan@gmail.com](mailto:ccrazyfan@gmail.com)
 
 ## License
 
-[LICENSE](https://github.com/CrazyFanFan/Aquarius/blob/master/LICENSE)
+[LICENSE](./LICENSE)
 
 附加条款:
 - **本软件不得用于商业用途。** 商业目的包括但不限于销售本软件的副本，使用本软件提供有偿服务，或将本软件包含在拟出售的产品或服务中。

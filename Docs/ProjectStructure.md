@@ -96,3 +96,5 @@ swift test --filter AquariusPerformanceTests
 路径模型的无界面验证复用已构建的 Debug 模块，不启动应用窗口。完成上述构建后运行 `python3 Tests/run-dependency-path-checks.py <DerivedData路径>`，执行路径顺序、图的循环识别与布局、分层折列、矩阵排序与稀疏存储 XCTest，以及模型的按需路径、取消、反向关系、原生图与矩阵交互和内存检查。SwiftUI承载验证覆盖网络/分层切换时的原生缓存、点击命中与绘制边界。可在命令末尾追加图 JSON 路径，以实际节点和边验证；原生绘制只在内存中进行，不截屏或保存图片。
 
 书签验证复用同一Debug模块：`python3 Tests/run-bookmark-checks.py <DerivedData路径>`。系统操作注入用于验证过期、授权失效和scope释放顺序；原生探针使用独立的内存SwiftData存储验证刷新保存和记录身份，不读取用户授权数据、不弹出权限面板。真实失效授权的恢复仍需通过App中的文件选择面板确认。
+
+发布说明保存在 `Docs/Releases/`，对应 Git tag 命名。App 的 `MARKETING_VERSION` 保留产品版本，`CURRENT_PROJECT_VERSION` 在每轮 RC 递增。GitHub CI 在 main 和 develop 上使用 macOS 26 的稳定 Xcode，检查版本不低于 26.3，执行生产源码 XCTest 并构建 arm64/x86_64 Release 应用；CI 不创建 tag 或发布安装包。
